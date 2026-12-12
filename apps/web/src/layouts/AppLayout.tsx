@@ -1,4 +1,5 @@
 import { Clapperboard, Compass, Eye, Film, Home, Library, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings, Shield, Sparkles, Tv, User, Users } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NotificationBell } from '@/components/NotificationBell';
@@ -7,6 +8,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Misc';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/cn';
+import { API_ORIGIN } from '@/services/api';
 
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -41,6 +43,17 @@ export function AppLayout() {
     try { localStorage.setItem('jsw.sidebar', collapsed ? 'collapsed' : 'open'); } catch { /* storage unavailable */ }
   }, [collapsed]);
   useEffect(() => { setMenu(false); window.scrollTo({ top: 0 }); }, [loc.pathname]);
+  // The web app can be hosted separately from its API (e.g. GitHub Pages); say so clearly if it's unreachable.
+  const health = useQuery({
+    queryKey: ['server-health'],
+    queryFn: async () => {
+      const r = await fetch(`${API_ORIGIN}/api/v1/health`);
+      if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) throw new Error('unreachable');
+      return true;
+    },
+    retry: 1,
+    refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : false),
+  });
 
   return (
     <div className="min-h-screen">
@@ -102,6 +115,15 @@ export function AppLayout() {
             )}
           </div>
         </header>
+        {health.isError && (
+          <div role="alert" className="mx-4 md:mx-8 mt-4 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+            <p className="font-semibold">Can’t reach the Just Side Watching server{API_ORIGIN ? ` at ${API_ORIGIN}` : ''}.</p>
+            <p className="mt-0.5 text-muted">
+              This page is only the web app. Browsing, accounts and streaming need the API server running.
+              {!API_ORIGIN && ' For GitHub Pages, set apiUrl in apps/web/pages.config.json to your API’s address and rebuild.'}
+            </p>
+          </div>
+        )}
         <main id="main" className="pb-24 md:pb-12 min-h-[calc(100vh-4rem)]">
           <Outlet />
         </main>

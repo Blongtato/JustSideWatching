@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, Spinner } from '@/components/ui/Feedback';
 import { Pagination } from '@/components/ui/Misc';
 import { formatDuration } from '@/lib/format';
-import { api } from '@/services/api';
+import { api, mediaUrl } from '@/services/api';
 
 export default function HistoryPage() {
   const [page, setPage] = useState(1);
@@ -36,7 +36,7 @@ export default function HistoryPage() {
             <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
               {items.map((h) => (
                 <li key={h.id} className="flex items-center gap-4 p-3">
-                  <Link to={`/media/${h.media.id}`} className="shrink-0"><img src={h.media.posterUrl ?? ''} alt="" className="h-16 w-11 rounded object-cover bg-elevated" loading="lazy" /></Link>
+                  <Link to={`/media/${h.media.id}`} className="shrink-0"><img src={mediaUrl(h.media.posterUrl ?? '')} alt="" className="h-16 w-11 rounded object-cover bg-elevated" loading="lazy" /></Link>
                   <div className="min-w-0 flex-1">
                     <Link to={`/media/${h.media.id}`} className="block truncate font-medium hover:text-accent">{h.media.title}</Link>
                     {h.episode && <p className="truncate text-xs text-muted">S{h.episode.seasonNumber} E{h.episode.number} · {h.episode.title}</p>}

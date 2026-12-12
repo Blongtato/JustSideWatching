@@ -21,14 +21,15 @@ export const verifyPassword = (password: string, hash: string) => bcrypt.compare
 
 function setAuthCookies(res: Response, refreshToken: string, csrfToken: string) {
   const maxAge = config.REFRESH_TOKEN_TTL_DAYS * 24 * 3600 * 1000;
-  res.cookie(REFRESH_COOKIE, refreshToken, { httpOnly: true, secure: config.COOKIE_SECURE, sameSite: 'strict', path: REFRESH_PATH, maxAge });
+  res.cookie(REFRESH_COOKIE, refreshToken, { httpOnly: true, secure: config.COOKIE_SECURE, sameSite: config.COOKIE_SAMESITE, path: REFRESH_PATH, maxAge });
   // Double-submit CSRF token: readable by the SPA, echoed back in the X-CSRF-Token header.
-  res.cookie(CSRF_COOKIE, csrfToken, { httpOnly: false, secure: config.COOKIE_SECURE, sameSite: 'strict', path: '/', maxAge });
+  res.cookie(CSRF_COOKIE, csrfToken, { httpOnly: false, secure: config.COOKIE_SECURE, sameSite: config.COOKIE_SAMESITE, path: '/', maxAge });
 }
 
 export function clearAuthCookies(res: Response) {
-  res.clearCookie(REFRESH_COOKIE, { path: REFRESH_PATH });
-  res.clearCookie(CSRF_COOKIE, { path: '/' });
+  const opts = { secure: config.COOKIE_SECURE, sameSite: config.COOKIE_SAMESITE } as const;
+  res.clearCookie(REFRESH_COOKIE, { ...opts, path: REFRESH_PATH });
+  res.clearCookie(CSRF_COOKIE, { ...opts, path: '/' });
 }
 
 async function issueSession(req: Request, res: Response, userId: string): Promise<AuthResponse> {

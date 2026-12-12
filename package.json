@@ -2,7 +2,7 @@
   "name": "nexus",
   "version": "0.1.0",
   "private": true,
-  "description": "Nexus — a self-hostable social streaming platform",
+  "description": "Nexus \u2014 a self-hostable social streaming platform",
   "license": "MIT",
   "packageManager": "pnpm@10.28.0",
   "engines": {
@@ -26,7 +26,8 @@
     "demo-media": "pnpm --filter @nexus/api demo-media",
     "test:api": "pnpm --filter @nexus/api test",
     "test:unit": "pnpm --filter @nexus/shared --filter @nexus/web test",
-    "db:migrate:offline": "node scripts/db-migrate.mjs"
+    "db:migrate:offline": "node scripts/db-migrate.mjs",
+    "pages:build": "pnpm --filter @nexus/web pages:build"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

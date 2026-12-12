@@ -8,13 +8,14 @@ import { typeLabel } from '@/lib/format';
 import { Button, ButtonLink } from './ui/Button';
 import { Badge, Skeleton } from './ui/Feedback';
 import { RatingBadge } from './ui/Misc';
+import { mediaUrl } from '@/services/api';
 
 function Slide({ media, active }: { media: MediaSummary; active: boolean }) {
   const navigate = useNavigate();
   const actions = useMediaActions(media.id);
   return (
     <div className={cn('absolute inset-0 transition-opacity duration-700 ease-out-soft', active ? 'opacity-100' : 'opacity-0 pointer-events-none')} aria-hidden={!active}>
-      {media.backdropUrl && <img src={media.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+      {media.backdropUrl && <img src={mediaUrl(media.backdropUrl)} alt="" className="absolute inset-0 h-full w-full object-cover" />}
       <div className="absolute inset-0 hero-fade" />
       <div className="relative h-full flex flex-col justify-end px-4 md:px-8 pb-14 md:pb-20 max-w-2xl">
         <div className="flex items-center gap-2 mb-3 text-sm text-fg/80">

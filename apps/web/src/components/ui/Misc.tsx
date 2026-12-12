@@ -3,10 +3,11 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { UserSummary } from '@nexus/shared';
 import { cn } from '@/lib/cn';
+import { mediaUrl } from '@/services/api';
 
 export function Avatar({ user, size = 40, className }: { user: Pick<UserSummary, 'displayName' | 'avatarUrl' | 'username'>; size?: number; className?: string }) {
   return user.avatarUrl ? (
-    <img src={user.avatarUrl} alt="" width={size} height={size} loading="lazy" className={cn('rounded-full object-cover bg-elevated shrink-0', className)} style={{ width: size, height: size }} />
+    <img src={mediaUrl(user.avatarUrl)} alt="" width={size} height={size} loading="lazy" className={cn('rounded-full object-cover bg-elevated shrink-0', className)} style={{ width: size, height: size }} />
   ) : (
     <div className={cn('rounded-full bg-accent/30 grid place-items-center font-semibold shrink-0', className)} style={{ width: size, height: size, fontSize: size * 0.4 }}>{user.displayName.slice(0, 1).toUpperCase()}</div>
   );

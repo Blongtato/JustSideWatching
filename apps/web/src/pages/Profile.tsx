@@ -15,7 +15,7 @@ import { Avatar, Pagination, Tabs } from '@/components/ui/Misc';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { LibraryGrid } from './Library';
-import { api } from '@/services/api';
+import { api, mediaUrl } from '@/services/api';
 
 type Tab = 'overview' | 'library' | 'lists' | 'reviews' | 'activity';
 
@@ -97,7 +97,7 @@ export default function ProfilePage() {
   return (
     <div>
       <div className="relative h-44 md:h-60 bg-surface overflow-hidden">
-        {p.bannerUrl && <img src={p.bannerUrl} alt="" className="h-full w-full object-cover" />}
+        {p.bannerUrl && <img src={mediaUrl(p.bannerUrl)} alt="" className="h-full w-full object-cover" />}
         <div className="absolute inset-0 bg-gradient-to-t from-bg to-transparent" />
       </div>
       <div className="px-4 md:px-8 -mt-16 relative">

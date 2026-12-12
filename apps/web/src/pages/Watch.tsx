@@ -9,7 +9,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/cn';
 import { formatBytes, isSeries } from '@/lib/format';
-import { api, getAccessToken } from '@/services/api';
+import { API_BASE, api, getAccessToken, mediaUrl } from '@/services/api';
 
 type EpisodeContext = {
   episode: { id: string; mediaId: string; seasonNumber: number; number: number; title: string; isSpecial: boolean };
@@ -28,12 +28,12 @@ const SHORTCUTS: Array<[string, string]> = [
 function saveProgress(body: { mediaId: string; episodeId: string | null; positionSeconds: number; durationSeconds: number; final?: boolean }): Promise<unknown> {
   const token = getAccessToken();
   if (!token || !body.durationSeconds || !Number.isFinite(body.durationSeconds)) return Promise.resolve();
-  return fetch('/api/v1/progress', { method: 'PUT', keepalive: true, credentials: 'include', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }).catch(() => {});
+  return fetch(`${API_BASE}/progress`, { method: 'PUT', keepalive: true, credentials: 'include', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }).catch(() => {});
 }
 
 function stopSession(id: string) {
   const token = getAccessToken();
-  if (token) void fetch(`/api/v1/stream/${id}`, { method: 'DELETE', keepalive: true, headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+  if (token) void fetch(`${API_BASE}/stream/${id}`, { method: 'DELETE', keepalive: true, headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
 }
 
 export default function WatchPage() {
@@ -194,11 +194,11 @@ export default function WatchPage() {
         <VideoPlayer
           key={session.playbackUrl}
           ref={playerRef}
-          src={session.playbackUrl}
+          src={mediaUrl(session.playbackUrl)}
           type={session.mimeType ?? 'video/mp4'}
-          poster={m?.backdropUrl}
+          poster={mediaUrl(m?.backdropUrl)}
           startAt={resumeAt}
-          subtitles={session.subtitles}
+          subtitles={session.subtitles.map((t) => ({ ...t, url: mediaUrl(t.url) }))}
           onWaiting={setWaiting}
           onTime={(pos, dur) => {
             latest.current = { pos, dur };

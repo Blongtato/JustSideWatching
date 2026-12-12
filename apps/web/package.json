@@ -8,7 +8,8 @@
     "build": "tsc --noEmit -p . && vite build",
     "preview": "vite preview --port 8080",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pages:build": "vite build --mode pages --outDir ../../docs --emptyOutDir"
   },
   "dependencies": {
     "@nexus/shared": "workspace:*",

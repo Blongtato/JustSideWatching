@@ -7,7 +7,7 @@ import { MediaRow, Row } from '@/components/MediaRow';
 import { ErrorState } from '@/components/ui/Feedback';
 import { useAuth } from '@/hooks/useAuth';
 import { formatDuration } from '@/lib/format';
-import { api } from '@/services/api';
+import { api, mediaUrl } from '@/services/api';
 
 function ContinueCard({ item }: { item: ContinueWatchingItem }) {
   const href = item.episode ? `/watch/${item.media.id}/${item.episode.id}` : `/watch/${item.media.id}`;
@@ -15,7 +15,7 @@ function ContinueCard({ item }: { item: ContinueWatchingItem }) {
   return (
     <Link to={href} className="group w-[260px] md:w-[300px] shrink-0 snap-start" aria-label={`Resume ${item.media.title}`}>
       <div className="theme-dark relative aspect-video overflow-hidden rounded-[var(--radius-card)] bg-surface ring-1 ring-fg/5 group-hover:ring-accent/60 transition">
-        {item.media.backdropUrl && <img src={item.media.backdropUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
+        {item.media.backdropUrl && <img src={mediaUrl(item.media.backdropUrl)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
         <div className="absolute inset-0 grid place-items-center opacity-0 group-hover:opacity-100 transition-opacity"><span className="grid size-12 place-items-center rounded-full bg-fg text-bg"><Play className="size-5 fill-current" /></span></div>
         <div className="absolute bottom-2 left-3 right-3">

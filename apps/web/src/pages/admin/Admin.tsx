@@ -10,7 +10,7 @@ import { Avatar, Field, Pagination, Tabs } from '@/components/ui/Misc';
 import { useToast } from '@/components/ui/Toast';
 import { useDebounce } from '@/hooks/useDebounce';
 import { formatBytes, timeAgo, typeLabel } from '@/lib/format';
-import { api } from '@/services/api';
+import { api, mediaUrl } from '@/services/api';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Tab = 'overview' | 'users' | 'media' | 'sources' | 'streams' | 'reports' | 'moderation';
@@ -150,7 +150,7 @@ function MediaAdmin() {
           <ul className="divide-y divide-line">
             {r.data?.data.map((m: any) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
-                <img src={m.posterUrl ?? ''} alt="" className="h-12 w-8 rounded object-cover bg-elevated" />
+                <img src={mediaUrl(m.posterUrl ?? '')} alt="" className="h-12 w-8 rounded object-cover bg-elevated" />
                 <div className="min-w-0 flex-1">
                   <Link to={`/media/${m.id}`} className="font-medium hover:text-accent">{m.title}</Link>
                   <p className="text-xs text-muted">{typeLabel(m.type)} · {m.releaseYear ?? '—'} · {m.sourceCount} sources · {m.episodeCount} episodes{m.externalIds.length ? ` · ${m.externalIds.join(', ')}` : ''}</p>
@@ -345,7 +345,7 @@ export default function AdminPage() {
     <div className="px-4 md:px-8 py-8 space-y-6">
       <header>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2"><Shield className="size-7 text-accent" />Administration</h1>
-        <p className="mt-1 text-muted">Manage users, catalog, playback sources, streaming sessions and moderation. API docs at <a href="/api/docs" className="text-accent hover:underline">/api/docs</a>.</p>
+        <p className="mt-1 text-muted">Manage users, catalog, playback sources, streaming sessions and moderation. API docs at <a href={mediaUrl('/api/docs')} className="text-accent hover:underline">/api/docs</a>.</p>
       </header>
       <Tabs tabs={[{ value: 'overview', label: 'Overview' }, { value: 'users', label: 'Users' }, { value: 'media', label: 'Media & sync' }, { value: 'sources', label: 'Sources' }, { value: 'streams', label: 'Streams' }, { value: 'reports', label: 'Reports' }, { value: 'moderation', label: 'Moderation' }]} value={tab} onChange={setTab} />
       {tab === 'overview' && <Overview />}

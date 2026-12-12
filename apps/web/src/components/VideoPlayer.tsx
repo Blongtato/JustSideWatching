@@ -38,6 +38,8 @@ export const VideoPlayer = forwardRef<PlayerHandle, Props>(function VideoPlayer(
   useEffect(() => {
     const el = document.createElement('video-js');
     el.classList.add('nexus-player', 'vjs-big-play-centered');
+    // Needed for cross-origin subtitles/HLS when the API lives on another origin (stream URLs carry their own token).
+    el.setAttribute('crossorigin', 'anonymous');
     container.current!.appendChild(el);
     const player = videojs(el, {
       controls: true,

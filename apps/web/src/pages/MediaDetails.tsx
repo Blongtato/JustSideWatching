@@ -14,7 +14,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useMediaActions } from '@/hooks/useMediaActions';
 import { cn } from '@/lib/cn';
 import { formatRuntime, isSeries, languageName, typeLabel } from '@/lib/format';
-import { api } from '@/services/api';
+import { api, mediaUrl } from '@/services/api';
 
 const PROVIDER_LABEL = { LOCAL: 'Local library', HTTP: 'Remote HTTP', TORRENT: 'Torrent' } as const;
 
@@ -24,7 +24,7 @@ function EpisodeCard({ ep, mediaId }: { ep: EpisodeDTO; mediaId: string }) {
   const inner = (
     <div className={cn('group flex gap-4 rounded-xl border border-line bg-surface p-3 transition-colors', ep.isPlayable && 'hover:border-accent/50')}>
       <div className="relative w-36 md:w-44 shrink-0 aspect-video overflow-hidden rounded-lg bg-elevated">
-        {ep.thumbnailUrl && <img src={ep.thumbnailUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
+        {ep.thumbnailUrl && <img src={mediaUrl(ep.thumbnailUrl)} alt="" loading="lazy" className="h-full w-full object-cover" />}
         {ep.isPlayable && <div className="absolute inset-0 grid place-items-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity"><PlayCircle className="size-9" /></div>}
         {pct > 0 && <div className="absolute inset-x-0 bottom-0 h-1 bg-black/60"><div className="h-full bg-accent" style={{ width: `${Math.min(100, pct * 100)}%` }} /></div>}
       </div>
@@ -104,7 +104,7 @@ export default function MediaDetailsPage() {
   return (
     <div>
       <section className="theme-dark relative min-h-[520px] md:min-h-[600px]">
-        {m.backdropUrl && <img src={m.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+        {m.backdropUrl && <img src={mediaUrl(m.backdropUrl)} alt="" className="absolute inset-0 h-full w-full object-cover" />}
         <div className="absolute inset-0 hero-fade" />
         <div className="relative px-4 md:px-8 pt-24 pb-10 flex flex-col md:flex-row gap-8 items-start md:items-end">
           <div className="w-40 md:w-56 shrink-0 aspect-[2/3] overflow-hidden rounded-xl shadow-2xl ring-1 ring-fg/10"><Poster media={m} /></div>

@@ -6,7 +6,7 @@ import type { MediaSummary, UserSummary } from '@nexus/shared';
 import { useDebounce } from '@/hooks/useDebounce';
 import { cn } from '@/lib/cn';
 import { typeLabel } from '@/lib/format';
-import { api } from '@/services/api';
+import { api, mediaUrl } from '@/services/api';
 import { Avatar } from './ui/Misc';
 
 type Suggest = { media: MediaSummary[]; users: UserSummary[] };
@@ -80,7 +80,7 @@ export function SearchBox({ className, autoFocus }: { className?: string; autoFo
             >
               {'m' in o && o.m ? (
                 <>
-                  <img src={o.m.posterUrl ?? ''} alt="" className="h-12 w-8 rounded object-cover bg-surface" />
+                  <img src={mediaUrl(o.m.posterUrl ?? '')} alt="" className="h-12 w-8 rounded object-cover bg-surface" />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{o.m.title}</span>
                     <span className="block text-xs text-muted">{typeLabel(o.m.type)}{o.m.releaseYear ? ` · ${o.m.releaseYear}` : ''}</span>

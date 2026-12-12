@@ -1,0 +1,5 @@
+{
+  "//": "GitHub Pages build settings used by `pnpm pages:build`. apiUrl = public HTTPS address of your API server (no trailing slash). GitHub Pages can't run the API itself.",
+  "base": "/JustSideWatching/",
+  "apiUrl": ""
+}

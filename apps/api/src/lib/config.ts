@@ -25,6 +25,8 @@ const schema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).default(30),
   STREAM_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).default(4 * 3600),
   COOKIE_SECURE: bool(false),
+  /** 'none' is required when the web app runs on another site (e.g. GitHub Pages); it needs COOKIE_SECURE=true. */
+  COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('strict'),
   CORS_ORIGINS: list.default(['http://localhost:5173', 'http://localhost:8080']),
   TRUST_PROXY: z.coerce.number().int().min(0).default(1),
   RATE_LIMIT_AUTH_MAX: z.coerce.number().int().default(20),
@@ -69,6 +71,10 @@ const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
   console.error('Invalid configuration:', parsed.error.flatten().fieldErrors);
   throw new Error('Invalid environment configuration');
+}
+
+if (parsed.data.COOKIE_SAMESITE === 'none' && !parsed.data.COOKIE_SECURE) {
+  throw new Error('COOKIE_SAMESITE=none requires COOKIE_SECURE=true (browsers reject insecure SameSite=None cookies)');
 }
 
 export const config = parsed.data;

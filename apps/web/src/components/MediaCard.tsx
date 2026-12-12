@@ -6,10 +6,11 @@ import { cn } from '@/lib/cn';
 import { typeLabel } from '@/lib/format';
 import { Skeleton } from './ui/Feedback';
 import { RatingBadge } from './ui/Misc';
+import { mediaUrl } from '@/services/api';
 
 export function Poster({ media, className }: { media: Pick<MediaSummary, 'posterUrl' | 'title'>; className?: string }) {
   return media.posterUrl ? (
-    <img src={media.posterUrl} alt={media.title} loading="lazy" decoding="async" className={cn('w-full h-full object-cover', className)} />
+    <img src={mediaUrl(media.posterUrl)} alt={media.title} loading="lazy" decoding="async" className={cn('w-full h-full object-cover', className)} />
   ) : (
     <div className={cn('w-full h-full grid place-items-center bg-elevated p-3 text-center text-sm font-semibold text-muted', className)}>{media.title}</div>
   );

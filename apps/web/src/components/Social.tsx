@@ -6,7 +6,7 @@ import type { ActivityDTO, CommentDTO, ReportTarget, ReviewDTO, UserSummary } fr
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/cn';
 import { timeAgo } from '@/lib/format';
-import { api } from '@/services/api';
+import { api, mediaUrl } from '@/services/api';
 import { Button } from './ui/Button';
 import { Badge, Spinner } from './ui/Feedback';
 import { Modal } from './ui/Modal';
@@ -87,7 +87,7 @@ export function ActivityItem({ a }: { a: ActivityDTO }) {
         {a.type === 'REVIEWED' && d.excerpt && <p className="mt-2 text-sm text-fg/75 line-clamp-3 border-l-2 border-accent/50 pl-3">{d.excerpt}</p>}
         <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted"><Icon className="size-3.5" aria-hidden />{timeAgo(a.createdAt)}</p>
       </div>
-      {a.media?.posterUrl && <Link to={`/media/${a.media.id}`} className="shrink-0" tabIndex={-1} aria-hidden><img src={a.media.posterUrl} alt="" loading="lazy" className="h-20 w-14 rounded-md object-cover" /></Link>}
+      {a.media?.posterUrl && <Link to={`/media/${a.media.id}`} className="shrink-0" tabIndex={-1} aria-hidden><img src={mediaUrl(a.media.posterUrl)} alt="" loading="lazy" className="h-20 w-14 rounded-md object-cover" /></Link>}
     </article>
   );
 }

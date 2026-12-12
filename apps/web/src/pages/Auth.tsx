@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Misc';
 import { useAuth } from '@/hooks/useAuth';
 import { Logo } from '@/layouts/AppLayout';
-import { ApiError } from '@/services/api';
+import { ApiError, mediaUrl } from '@/services/api';
 
 function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen grid place-items-center px-4 py-12 overflow-hidden">
-      <img src="/api/v1/art/backdrop/nexus-auth?hue=262" alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
+      <img src={mediaUrl('/api/v1/art/backdrop/nexus-auth?hue=262')} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
       <div className="absolute inset-0 bg-gradient-to-b from-bg/70 via-bg/85 to-bg" />
       <div className="relative w-full max-w-md">
         <div className="mb-8 flex justify-center"><Logo /></div>
