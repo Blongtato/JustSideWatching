@@ -124,7 +124,7 @@ async function seedUsers() {
   const demoHash = bcrypt.hashSync(DEMO_PASSWORD, 10);
   const adminHash = bcrypt.hashSync(ADMIN_PASSWORD, 10);
   const people = [
-    { username: 'admin', email: 'admin@nexus.local', name: 'Nexus Admin', role: 'ADMIN' as const, bio: 'Keeps the lights on. Demo administrator account.', hue: 260, vis: {} },
+    { username: 'admin', email: 'admin@nexus.local', name: 'JSW Admin', role: 'ADMIN' as const, bio: 'Keeps the lights on. Demo administrator account.', hue: 260, vis: {} },
     { username: 'alex', email: 'alex@nexus.local', name: 'Alex Rivera', bio: 'Slow cinema, fast anime. Will rewatch Hollowmere every autumn.', hue: 265, vis: {}, genres: ['mystery', 'supernatural', 'drama'] },
     { username: 'sam', email: 'sam@nexus.local', name: 'Sam Okafor', bio: 'Anime first, questions later. Currently obsessed with gliders.', hue: 200, vis: {}, genres: ['animation', 'adventure'] },
     { username: 'jordan', email: 'jordan@nexus.local', name: 'Jordan Lee', bio: 'Crime dramas and comfort food shows. Activity visible to followers.', hue: 30, vis: { activityVisibility: 'FOLLOWERS', libraryVisibility: 'FOLLOWERS' }, genres: ['crime', 'comedy'] },

@@ -23,7 +23,7 @@ export function MediaCard({ media, className, progress }: { media: MediaSummary;
     <div className={cn('group relative shrink-0', className)}>
       <Link
         to={`/media/${media.id}`}
-        className="block aspect-[2/3] overflow-hidden rounded-[var(--radius-card)] bg-surface ring-1 ring-white/5 transition-all duration-300 ease-out-soft group-hover:ring-accent/60 group-hover:-translate-y-1 group-focus-within:ring-accent/60"
+        className="block aspect-[2/3] overflow-hidden rounded-[var(--radius-card)] bg-surface ring-1 ring-fg/5 transition-all duration-300 ease-out-soft group-hover:ring-accent/60 group-hover:-translate-y-1 group-focus-within:ring-accent/60"
         aria-label={`${media.title}${media.releaseYear ? ` (${media.releaseYear})` : ''}`}
       >
         <Poster media={media} className="transition-transform duration-500 ease-out-soft group-hover:scale-[1.04]" />
@@ -33,17 +33,17 @@ export function MediaCard({ media, className, progress }: { media: MediaSummary;
         {media.status === 'UPCOMING' && <span className="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">Coming soon</span>}
       </Link>
       {/* Hover preview */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 top-1/3 rounded-b-[var(--radius-card)] bg-gradient-to-t from-black/95 via-black/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 flex flex-col justify-end p-3">
+      <div className="theme-dark pointer-events-none absolute inset-x-0 bottom-0 top-1/3 rounded-b-[var(--radius-card)] bg-gradient-to-t from-black/95 via-black/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 flex flex-col justify-end p-3">
         <div className="pointer-events-auto flex items-center gap-1.5 mb-2">
           {media.isPlayable && (
             <button aria-label={`Play ${media.title}`} onClick={() => navigate(`/watch/${media.id}`)} className="grid size-8 place-items-center rounded-full bg-fg text-bg hover:bg-white">
               <Play className="size-4 fill-current" />
             </button>
           )}
-          <button aria-label={`Add ${media.title} to watchlist`} onClick={() => actions.toggleWatchlist(true)} className="grid size-8 place-items-center rounded-full border border-white/40 bg-black/40 hover:border-white">
+          <button aria-label={`Add ${media.title} to watchlist`} onClick={() => actions.toggleWatchlist(true)} className="grid size-8 place-items-center rounded-full border border-fg/40 bg-black/40 hover:border-white">
             <Plus className="size-4" />
           </button>
-          <Link to={`/media/${media.id}`} aria-label={`More about ${media.title}`} className="grid size-8 place-items-center rounded-full border border-white/40 bg-black/40 hover:border-white">
+          <Link to={`/media/${media.id}`} aria-label={`More about ${media.title}`} className="grid size-8 place-items-center rounded-full border border-fg/40 bg-black/40 hover:border-white">
             <Info className="size-4" />
           </Link>
         </div>

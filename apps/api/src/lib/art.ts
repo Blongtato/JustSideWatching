@@ -57,7 +57,7 @@ export function renderArt(kind: ArtKind, seed: string, title = '', hueParam?: nu
     const lines = wrap(title.toUpperCase(), 14);
     const fs = lines.some((l) => l.length > 11) ? 44 : 54;
     text = lines.map((l, i) => `<text x="40" y="${hgt - 70 - (lines.length - 1 - i) * (fs + 6)}" font-family="Inter, Helvetica, Arial, sans-serif" font-weight="800" font-size="${fs}" fill="#F5F5F7" letter-spacing="1">${esc(l)}</text>`).join('') +
-      `<text x="40" y="${hgt - 36}" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#F5F5F7" opacity="0.7" letter-spacing="4">NEXUS DEMO</text>`;
+      `<text x="40" y="${hgt - 36}" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#F5F5F7" opacity="0.7" letter-spacing="2">JUST SIDE WATCHING · DEMO</text>`;
   } else if (kind === 'avatar' && title) {
     text = `<text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-weight="700" font-size="110" fill="#F5F5F7">${esc(title.slice(0, 1).toUpperCase())}</text>`;
   }

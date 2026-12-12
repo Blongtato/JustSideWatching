@@ -46,7 +46,7 @@ export default function HistoryPage() {
                       {h.isRewatch && <span className="flex items-center gap-1"><RotateCcw className="size-3" />Rewatch</span>}
                     </p>
                   </div>
-                  <button aria-label="Remove from history" onClick={() => del.mutate(h.id)} className="rounded-full p-2 text-muted hover:text-danger hover:bg-white/5"><Trash2 className="size-4" /></button>
+                  <button aria-label="Remove from history" onClick={() => del.mutate(h.id)} className="rounded-full p-2 text-muted hover:text-danger hover:bg-fg/5"><Trash2 className="size-4" /></button>
                 </li>
               ))}
             </ul>

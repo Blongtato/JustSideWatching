@@ -55,7 +55,7 @@ export function LoginPage() {
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <Button type="submit" loading={loading} className="w-full" size="lg">Sign in</Button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">New to Nexus? <Link to="/register" className="text-accent hover:underline">Create an account</Link></p>
+      <p className="mt-6 text-center text-sm text-muted">New to Just Side Watching? <Link to="/register" className="text-accent hover:underline">Create an account</Link></p>
       <p className="mt-3 text-center text-xs text-muted/80">Demo: <code>alex</code> / <code>NexusDemo123</code></p>
     </Shell>
   );

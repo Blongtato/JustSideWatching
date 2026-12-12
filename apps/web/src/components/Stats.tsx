@@ -29,7 +29,7 @@ export function StatsPanel({ stats }: { stats: UserStats }) {
             {stats.favoriteGenres.map((g) => (
               <div key={g.name} className="flex items-center gap-3 text-sm">
                 <span className="w-28 shrink-0 truncate">{g.name}</span>
-                <div className="h-2 flex-1 rounded-full bg-white/5"><div className="h-full rounded-full bg-accent" style={{ width: `${(g.count / stats.favoriteGenres[0].count) * 100}%` }} /></div>
+                <div className="h-2 flex-1 rounded-full bg-fg/5"><div className="h-full rounded-full bg-accent" style={{ width: `${(g.count / stats.favoriteGenres[0].count) * 100}%` }} /></div>
                 <span className="w-6 text-right text-xs text-muted tabular-nums">{g.count}</span>
               </div>
             ))}

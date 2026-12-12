@@ -63,7 +63,7 @@ function Overview() {
         </Card>
         <Card title="Storage" icon={<HardDrive className="size-4" />} action={<Button size="sm" variant="secondary" loading={cleanup.isPending} onClick={() => cleanup.mutate(undefined)}>Remove expired files</Button>}>
           <p className="text-sm">{formatBytes(d.storage.totalBytes)} of {formatBytes(d.storage.limitBytes)} used</p>
-          <div className="mt-2 h-2 rounded-full bg-white/5"><div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></div>
+          <div className="mt-2 h-2 rounded-full bg-fg/5"><div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></div>
           <p className="mt-2 text-xs text-muted">Torrent cache {formatBytes(d.storage.torrentBytes)} · HLS segments {formatBytes(d.storage.hlsBytes)}</p>
           <p className="mt-4 text-sm"><span className="text-muted">Metadata providers: </span>TMDB {d.providers.TMDB ? <Badge tone="success">configured</Badge> : <Badge>not configured</Badge>} · AniList {d.providers.ANILIST ? <Badge tone="success">enabled</Badge> : <Badge>disabled</Badge>}</p>
         </Card>
@@ -189,7 +189,7 @@ function AddSource({ open, onClose }: { open: boolean; onClose: () => void }) {
         </div>
         {!!found.data?.length && (
           <ul className="max-h-36 overflow-y-auto rounded-lg border border-line divide-y divide-line text-sm">
-            {found.data.map((f) => <li key={f.locator}><button type="button" className="w-full px-3 py-2 text-left hover:bg-white/5" onClick={() => setForm({ ...form, locator: f.locator, label: form.label || f.name, license: form.license || f.license || '', filePath: f.filePath ?? '' })}>{f.name} <span className="text-xs text-muted">{f.size ? formatBytes(f.size) : ''}</span></button></li>)}
+            {found.data.map((f) => <li key={f.locator}><button type="button" className="w-full px-3 py-2 text-left hover:bg-fg/5" onClick={() => setForm({ ...form, locator: f.locator, label: form.label || f.name, license: form.license || f.license || '', filePath: f.filePath ?? '' })}>{f.name} <span className="text-xs text-muted">{f.size ? formatBytes(f.size) : ''}</span></button></li>)}
           </ul>
         )}
         <Field label="Locator" hint={provider === 'TORRENT' ? 'magnet:?xt=… or file:relative/path.torrent' : provider === 'HTTP' ? 'https://allowed-host/video.mp4' : 'relative/path/in/media/root.mp4'}><input className="w-full" required value={form.locator} onChange={(e) => setForm({ ...form, locator: e.target.value })} /></Field>
@@ -296,7 +296,7 @@ function Reports() {
             <li key={rep.id} className="rounded-lg border border-line bg-elevated p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2"><Badge tone="warning">{rep.targetType}</Badge><span className="font-semibold">{rep.reason}</span><span className="text-muted">by @{rep.reporter.username} · {timeAgo(rep.createdAt)}</span></div>
               {rep.details && <p className="mt-1 text-muted">{rep.details}</p>}
-              {rep.target && <pre className="mt-2 whitespace-pre-wrap rounded bg-black/30 p-2 text-xs text-fg/80">{rep.target.body ?? rep.target.title ?? rep.target.username}</pre>}
+              {rep.target && <pre className="mt-2 whitespace-pre-wrap rounded bg-fg/5 p-2 text-xs text-fg/80">{rep.target.body ?? rep.target.title ?? rep.target.username}</pre>}
               {rep.status === 'OPEN' && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button size="sm" variant="danger" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'RESOLVED', hideContent: true } })}>{rep.targetType === 'USER' ? 'Disable account' : rep.targetType === 'LIST' ? 'Make private' : 'Hide content'} & resolve</Button>

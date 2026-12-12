@@ -7,11 +7,11 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'light';
 type Size = 'sm' | 'md' | 'lg';
 
 const styles: Record<Variant, string> = {
-  primary: 'bg-accent text-white hover:bg-accent/90 shadow-[0_8px_24px_-12px_rgb(139_92_246/0.8)]',
-  secondary: 'bg-elevated text-fg hover:bg-[#252a37] border border-line',
-  ghost: 'text-fg/90 hover:bg-white/5',
+  primary: 'bg-accent text-white hover:bg-accent/90 shadow-[0_8px_24px_-12px_rgb(123_63_242/0.7)]',
+  secondary: 'bg-elevated text-fg hover:bg-line border border-line',
+  ghost: 'text-fg/90 hover:bg-fg/5',
   danger: 'bg-danger/90 text-white hover:bg-danger',
-  light: 'bg-fg text-bg hover:bg-white',
+  light: 'bg-fg text-bg hover:opacity-90',
 };
 const sizes: Record<Size, string> = { sm: 'h-8 px-3 text-xs gap-1.5', md: 'h-10 px-4 text-sm gap-2', lg: 'h-12 px-6 text-base gap-2.5' };
 
@@ -49,7 +49,7 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
         className={cn(
           'inline-flex items-center justify-center rounded-full border transition-all duration-200 disabled:opacity-50',
           size === 'sm' ? 'size-8' : 'size-10',
-          active ? 'bg-accent/20 border-accent text-accent' : 'bg-black/30 border-white/15 text-fg hover:border-white/40 hover:bg-white/10',
+          active ? 'bg-accent/20 border-accent text-accent' : 'bg-surface/70 border-line text-fg hover:border-accent/50 hover:bg-fg/5',
           className,
         )}
         {...rest}

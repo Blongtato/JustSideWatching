@@ -58,7 +58,7 @@ export default function SettingsPage() {
       <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
       <p className="mt-1 text-muted">Signed in as @{u.username} · {u.email}</p>
 
-      <Section title="Profile" description="How you appear to other people on Nexus.">
+      <Section title="Profile" description="How you appear to other people on Just Side Watching.">
         <form className="space-y-4" onSubmit={saveProfile}>
           <div className="flex items-center gap-4"><Avatar user={{ ...u, avatarUrl: profile.avatarUrl || null }} size={64} /><p className="text-xs text-muted">Use any https image URL for your avatar and banner.</p></div>
           <Field label="Display name"><input className="w-full" maxLength={50} value={profile.displayName} onChange={(e) => setProfile({ ...profile, displayName: e.target.value })} /></Field>

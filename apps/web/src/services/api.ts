@@ -75,7 +75,7 @@ async function raw<T>(path: string, opts: RequestOptions = {}, retry = true): Pr
     });
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e;
-    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the Nexus server. Check your connection and try again.');
+    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the Just Side Watching server. Check your connection and try again.');
   }
   if (res.status === 401 && retry && !path.startsWith('/auth/')) {
     const refreshed = await refreshSession();

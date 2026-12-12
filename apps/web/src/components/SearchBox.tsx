@@ -76,7 +76,7 @@ export function SearchBox({ className, autoFocus }: { className?: string; autoFo
               aria-selected={idx === active}
               onMouseEnter={() => setActive(idx)}
               onClick={() => go(o.href)}
-              className={cn('flex w-full items-center gap-3 px-3 py-2 text-left', idx === active && 'bg-white/5')}
+              className={cn('flex w-full items-center gap-3 px-3 py-2 text-left', idx === active && 'bg-fg/5')}
             >
               {'m' in o && o.m ? (
                 <>
@@ -97,7 +97,7 @@ export function SearchBox({ className, autoFocus }: { className?: string; autoFo
               ) : null}
             </button>
           ))}
-          <button onClick={submit} className="w-full border-t border-line px-4 py-2.5 text-left text-sm text-accent hover:bg-white/5">See all results for “{q.trim()}”</button>
+          <button onClick={submit} className="w-full border-t border-line px-4 py-2.5 text-left text-sm text-accent hover:bg-fg/5">See all results for “{q.trim()}”</button>
         </div>
       )}
     </div>

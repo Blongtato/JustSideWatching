@@ -29,7 +29,7 @@ function FollowList({ username, kind, open, onClose }: { username: string; kind:
     <Modal open={open} onClose={onClose} title={kind === 'followers' ? 'Followers' : 'Following'}>
       {q.isLoading ? <Spinner /> : q.error ? <ErrorState error={q.error} /> : q.data?.data.length === 0 ? <p className="text-sm text-muted">Nobody yet.</p> : (
         <ul className="space-y-2">{q.data?.data.map((u) => (
-          <li key={u.id}><Link to={`/profile/${u.username}`} onClick={onClose} className="flex items-center gap-3 rounded-lg p-2 hover:bg-white/5"><Avatar user={u} size={36} /><span><span className="block text-sm font-medium">{u.displayName}</span><span className="block text-xs text-muted">@{u.username}</span></span></Link></li>
+          <li key={u.id}><Link to={`/profile/${u.username}`} onClick={onClose} className="flex items-center gap-3 rounded-lg p-2 hover:bg-fg/5"><Avatar user={u} size={36} /><span><span className="block text-sm font-medium">{u.displayName}</span><span className="block text-xs text-muted">@{u.username}</span></span></Link></li>
         ))}</ul>
       )}
     </Modal>
@@ -109,7 +109,7 @@ export default function ProfilePage() {
               {p.user.isDemo && <Badge tone="demo">Demo account</Badge>}
               {!p.canViewProfile && <Badge><Lock className="size-3" />Private</Badge>}
             </div>
-            <p className="text-muted">@{p.user.username}{p.followsYou && <span className="ml-2 text-xs rounded bg-white/5 px-1.5 py-0.5">Follows you</span>}</p>
+            <p className="text-muted">@{p.user.username}{p.followsYou && <span className="ml-2 text-xs rounded bg-fg/5 px-1.5 py-0.5">Follows you</span>}</p>
             <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
               <button onClick={() => setFollowModal('followers')} className="hover:text-accent"><span className="font-semibold">{p.followerCount}</span> <span className="text-muted">followers</span></button>
               <button onClick={() => setFollowModal('following')} className="hover:text-accent"><span className="font-semibold">{p.followingCount}</span> <span className="text-muted">following</span></button>
@@ -120,10 +120,10 @@ export default function ProfilePage() {
             {p.isSelf ? <ButtonLink to="/settings" variant="secondary" size="sm">Edit profile</ButtonLink> : !p.isBlocked && <FollowButton username={p.user.username} following={p.isFollowing} size="md" />}
             {user && !p.isSelf && (
               <div className="relative">
-                <button aria-label="More options" onClick={() => setMenu((m) => !m)} className="grid size-10 place-items-center rounded-full border border-line hover:bg-white/5"><MoreHorizontal className="size-4" /></button>
+                <button aria-label="More options" onClick={() => setMenu((m) => !m)} className="grid size-10 place-items-center rounded-full border border-line hover:bg-fg/5"><MoreHorizontal className="size-4" /></button>
                 {menu && (
                   <div className="absolute right-0 z-20 mt-2 w-48 rounded-xl border border-line bg-elevated py-1 shadow-2xl">
-                    <button onClick={() => block.mutate(!p.isBlocked)} className="flex w-full items-center gap-2 px-4 py-2 text-sm text-danger hover:bg-white/5"><Ban className="size-4" />{p.isBlocked ? 'Unblock' : 'Block'} @{p.user.username}</button>
+                    <button onClick={() => block.mutate(!p.isBlocked)} className="flex w-full items-center gap-2 px-4 py-2 text-sm text-danger hover:bg-fg/5"><Ban className="size-4" />{p.isBlocked ? 'Unblock' : 'Block'} @{p.user.username}</button>
                     <div className="px-4 py-2"><ReportButton targetType="USER" targetId={p.user.id} label="Report user" /></div>
                   </div>
                 )}

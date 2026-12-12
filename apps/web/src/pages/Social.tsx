@@ -63,7 +63,7 @@ export default function SocialPage() {
             </div>
           )}
         </section>
-        {!user && <ButtonLink to="/register" className="w-full">Join Nexus to follow people</ButtonLink>}
+        {!user && <ButtonLink to="/register" className="w-full">Join Just Side Watching to follow people</ButtonLink>}
       </aside>
     </div>
   );

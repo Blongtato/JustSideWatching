@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, children, className }: { open: boo
       <div ref={ref} className={cn('relative w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-surface border border-line shadow-2xl', className)}>
         <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b border-line bg-surface/95 backdrop-blur">
           <h2 className="font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-muted hover:text-fg hover:bg-white/5"><X className="size-4" /></button>
+          <button onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-muted hover:text-fg hover:bg-fg/5"><X className="size-4" /></button>
         </div>
         <div className="p-5">{children}</div>
       </div>

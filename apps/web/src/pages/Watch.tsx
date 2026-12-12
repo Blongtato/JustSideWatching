@@ -183,13 +183,13 @@ export default function WatchPage() {
 
   const m = media.data;
   const title = m ? (ctx.data ? `${m.title} — S${ctx.data.episode.seasonNumber} E${ctx.data.episode.number}: ${ctx.data.episode.title}` : m.title) : '';
-  useEffect(() => { if (title) document.title = `${title} · Nexus`; return () => { document.title = 'Nexus'; }; }, [title]);
+  useEffect(() => { if (title) document.title = `${title} · Just Side Watching`; return () => { document.title = 'Just Side Watching'; }; }, [title]);
 
   const buffering = !session || (!session.playbackUrl && session.status !== 'ERROR') || start.isPending;
   const showStats = session && (session.provider === 'TORRENT' || session.mode === 'hls');
 
   return (
-    <div className="fixed inset-0 bg-black text-fg">
+    <div className="theme-dark fixed inset-0 bg-black text-fg">
       {session?.playbackUrl && !error && (
         <VideoPlayer
           key={session.playbackUrl}
@@ -215,7 +215,7 @@ export default function WatchPage() {
 
       {/* Top overlay */}
       <div className="absolute inset-x-0 top-0 z-20 flex flex-wrap items-center gap-3 bg-gradient-to-b from-black/85 to-transparent px-4 py-3 md:px-6">
-        <Link to={m ? `/media/${m.id}` : '/'} className="flex items-center gap-2 rounded-full px-2 py-1.5 hover:bg-white/10" aria-label="Back to details"><ArrowLeft className="size-5" /></Link>
+        <Link to={m ? `/media/${m.id}` : '/'} className="flex items-center gap-2 rounded-full px-2 py-1.5 hover:bg-fg/10" aria-label="Back to details"><ArrowLeft className="size-5" /></Link>
         <h1 className="min-w-0 flex-1 truncate text-sm md:text-base font-semibold">{title}</h1>
         {sources.length > 1 && (
           <label className="flex items-center gap-2 text-xs"><Gauge className="size-4" /><span className="sr-only">Quality / source</span>
@@ -226,7 +226,7 @@ export default function WatchPage() {
         )}
         {prev && <Button size="sm" variant="ghost" icon={<ChevronLeft className="size-4" />} onClick={() => goEpisode(prev.id)}>Previous</Button>}
         {next && <Button size="sm" variant="ghost" onClick={() => goEpisode(next.id)}>Next episode<ChevronRight className="size-4" /></Button>}
-        <button aria-label="Keyboard shortcuts" onClick={() => setHelp(true)} className="rounded-full p-2 hover:bg-white/10"><Keyboard className="size-4" /></button>
+        <button aria-label="Keyboard shortcuts" onClick={() => setHelp(true)} className="rounded-full p-2 hover:bg-fg/10"><Keyboard className="size-4" /></button>
       </div>
 
       {/* Streaming status (real values reported by the server) */}

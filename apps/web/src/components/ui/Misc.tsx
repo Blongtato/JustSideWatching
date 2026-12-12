@@ -53,7 +53,7 @@ export function RatingInput({ value, onChange, disabled }: { value: number | nul
           onClick={() => onChange(value === n ? null : n)}
           className="p-0.5"
         >
-          <Star className={cn('size-4 transition-colors', n <= shown ? 'fill-accent text-accent' : 'text-white/25')} />
+          <Star className={cn('size-4 transition-colors', n <= shown ? 'fill-accent text-accent' : 'text-fg/20')} />
         </button>
       ))}
       <span className="ml-2 text-sm tabular-nums text-muted w-10">{value ? `${value}/10` : '—'}</span>
@@ -103,7 +103,7 @@ export function Toggle({ checked, onChange, label, description }: { checked: boo
         <span className="block text-sm font-medium">{label}</span>
         {description && <span className="block text-xs text-muted mt-0.5">{description}</span>}
       </span>
-      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-accent' : 'bg-white/15')}>
+      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-accent' : 'bg-fg/15')}>
         <span className={cn('absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform', checked && 'translate-x-5')} />
       </button>
     </label>

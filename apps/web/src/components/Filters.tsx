@@ -45,7 +45,7 @@ export function useCatalogParams(fixedTypes?: MediaType[]) {
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors', active ? 'border-accent bg-accent/20 text-fg' : 'border-line text-muted hover:text-fg hover:border-white/30')}>
+    <button type="button" aria-pressed={active} onClick={onClick} className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-colors', active ? 'border-accent bg-accent/20 text-fg' : 'border-line text-muted hover:text-fg hover:border-fg/30')}>
       {children}
     </button>
   );

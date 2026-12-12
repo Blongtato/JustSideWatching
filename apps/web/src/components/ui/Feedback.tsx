@@ -41,12 +41,12 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
 
 export function Badge({ children, tone = 'default', className }: { children: ReactNode; tone?: 'default' | 'accent' | 'success' | 'danger' | 'warning' | 'demo'; className?: string }) {
   const tones = {
-    default: 'bg-white/8 text-fg/85 border-white/10',
-    accent: 'bg-accent/15 text-[#c4b5fd] border-accent/30',
+    default: 'bg-fg/5 text-fg/80 border-fg/10',
+    accent: 'bg-accent/15 text-accent-soft border-accent/30',
     success: 'bg-success/15 text-success border-success/30',
     danger: 'bg-danger/15 text-danger border-danger/30',
     warning: 'bg-warning/15 text-warning border-warning/30',
-    demo: 'bg-accent-2/15 text-[#a5b4fc] border-accent-2/30',
+    demo: 'bg-accent-2/15 text-accent-2 border-accent-2/30',
   };
   return <span className={cn('inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide', tones[tone], className)}>{children}</span>;
 }

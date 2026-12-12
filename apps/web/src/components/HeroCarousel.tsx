@@ -50,7 +50,7 @@ export function HeroCarousel({ items, loading }: { items?: MediaSummary[]; loadi
   if (!n) return null;
   return (
     <section
-      className="relative h-[62vh] min-h-[420px] max-h-[720px] overflow-hidden"
+      className="theme-dark relative h-[62vh] min-h-[420px] max-h-[720px] overflow-hidden"
       aria-roledescription="carousel"
       aria-label="Featured titles"
       onMouseEnter={() => setPaused(true)}
@@ -61,7 +61,7 @@ export function HeroCarousel({ items, loading }: { items?: MediaSummary[]; loadi
       {items!.map((m, idx) => <Slide key={m.id} media={m} active={idx === i} />)}
       <div className="absolute bottom-16 right-4 md:right-8 flex gap-2" role="tablist" aria-label="Choose featured title">
         {items!.map((m, idx) => (
-          <button key={m.id} role="tab" aria-selected={idx === i} aria-label={m.title} onClick={() => setI(idx)} className={cn('h-1.5 rounded-full transition-all duration-300', idx === i ? 'w-8 bg-fg' : 'w-3 bg-white/35 hover:bg-white/60')} />
+          <button key={m.id} role="tab" aria-selected={idx === i} aria-label={m.title} onClick={() => setI(idx)} className={cn('h-1.5 rounded-full transition-all duration-300', idx === i ? 'w-8 bg-fg' : 'w-3 bg-fg/35 hover:bg-fg/60')} />
         ))}
       </div>
     </section>

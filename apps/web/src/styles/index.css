@@ -1,25 +1,47 @@
 @import 'tailwindcss';
 
+/*
+ * Just Side Watching — Sidechat-inspired palette: bright lavender-white surfaces,
+ * vivid violet primary and a magenta secondary, with soft rounded cards.
+ */
 @theme {
-  --color-bg: #0b0d12;
-  --color-surface: #141720;
-  --color-elevated: #1d212c;
-  --color-line: #262b38;
-  --color-accent: #8b5cf6;
-  --color-accent-2: #6366f1;
-  --color-fg: #f5f5f7;
-  --color-muted: #9ca3af;
-  --color-success: #22c55e;
-  --color-danger: #ef4444;
-  --color-warning: #f59e0b;
+  --color-page: #f5f2fc; /* page background; not overridden inside .theme-dark islands */
+  --color-bg: #f5f2fc;
+  --color-surface: #ffffff;
+  --color-elevated: #f1ecfb;
+  --color-line: #e4ddf3;
+  --color-accent: #7b3ff2;
+  --color-accent-2: #e0479e;
+  --color-accent-soft: #6a2fe0;
+  --color-fg: #1b1530;
+  --color-muted: #6b6485;
+  --color-success: #16a34a;
+  --color-danger: #e11d48;
+  --color-warning: #d97706;
   --font-sans: 'Inter', 'InterVariable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --radius-card: 0.625rem;
+  --radius-card: 0.875rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dark islands: content laid over artwork or video (hero banners, card previews, the player). */
+.theme-dark {
+  color-scheme: dark;
+  --color-bg: #120d1c;
+  --color-surface: #1c1528;
+  --color-elevated: #261d36;
+  --color-line: #3a2f4f;
+  --color-fg: #f7f5fc;
+  --color-muted: #b7aecb;
+  --color-accent-soft: #c9b3ff;
+  --color-success: #22c55e;
+  --color-danger: #f43f5e;
+  --color-warning: #f59e0b;
+  color: var(--color-fg);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     -webkit-tap-highlight-color: transparent;
   }
   body {
@@ -72,11 +94,11 @@
     overflow: hidden;
   }
   .hero-fade {
-    background: linear-gradient(90deg, rgb(11 13 18 / 0.95) 0%, rgb(11 13 18 / 0.75) 38%, rgb(11 13 18 / 0) 70%),
-      linear-gradient(0deg, var(--color-bg) 0%, rgb(11 13 18 / 0) 35%);
+    background: linear-gradient(0deg, var(--color-page) 0%, rgb(18 13 28 / 0) 22%),
+      linear-gradient(90deg, rgb(18 13 28 / 0.92) 0%, rgb(18 13 28 / 0.7) 38%, rgb(18 13 28 / 0) 72%);
   }
   .fade-bottom {
-    background: linear-gradient(0deg, var(--color-bg) 0%, rgb(11 13 18 / 0.6) 45%, rgb(11 13 18 / 0.2) 100%);
+    background: linear-gradient(0deg, rgb(18 13 28 / 0.85) 0%, rgb(18 13 28 / 0.45) 45%, rgb(18 13 28 / 0.1) 100%);
   }
 }
 
@@ -88,14 +110,14 @@
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: var(--color-surface);
+  background: var(--color-elevated);
 }
 .skeleton::after {
   content: '';
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.04), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-fg) 5%, transparent), transparent);
   animation: shimmer 1.4s infinite;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -138,7 +160,7 @@
   height: 4.5rem;
   line-height: 4.5rem;
   border-radius: 999px;
-  background: rgb(139 92 246 / 0.9);
+  background: rgb(123 63 242 / 0.92);
   margin-left: -2.25rem;
   margin-top: -2.25rem;
 }
@@ -159,5 +181,5 @@
   padding: 0.1em 0.4em;
 }
 .nexus-player .vjs-loading-spinner {
-  border-color: rgb(139 92 246 / 0.4);
+  border-color: rgb(123 63 242 / 0.45);
 }

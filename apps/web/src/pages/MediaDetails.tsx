@@ -103,19 +103,18 @@ export default function MediaDetailsPage() {
 
   return (
     <div>
-      <section className="relative min-h-[520px] md:min-h-[600px]">
+      <section className="theme-dark relative min-h-[520px] md:min-h-[600px]">
         {m.backdropUrl && <img src={m.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
         <div className="absolute inset-0 hero-fade" />
-        <div className="absolute inset-0 fade-bottom opacity-70" />
         <div className="relative px-4 md:px-8 pt-24 pb-10 flex flex-col md:flex-row gap-8 items-start md:items-end">
-          <div className="w-40 md:w-56 shrink-0 aspect-[2/3] overflow-hidden rounded-xl shadow-2xl ring-1 ring-white/10"><Poster media={m} /></div>
+          <div className="w-40 md:w-56 shrink-0 aspect-[2/3] overflow-hidden rounded-xl shadow-2xl ring-1 ring-fg/10"><Poster media={m} /></div>
           <div className="min-w-0 flex-1 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2 text-sm text-fg/80">
               <Badge tone="accent">{typeLabel(m.type)}</Badge>
               {m.isDemo && <Badge tone="demo">Demo content</Badge>}
               {m.status === 'UPCOMING' && <Badge tone="warning">Upcoming</Badge>}
               {m.status === 'AIRING' && <Badge tone="success">Airing</Badge>}
-              {m.contentRating && <span className="rounded border border-white/30 px-1.5 text-xs">{m.contentRating}</span>}
+              {m.contentRating && <span className="rounded border border-fg/30 px-1.5 text-xs">{m.contentRating}</span>}
               {m.releaseYear && <span>{m.releaseYear}</span>}
               {m.runtimeMinutes && <span className="flex items-center gap-1"><Clock className="size-3.5" />{formatRuntime(m.runtimeMinutes)}{series && ' / ep'}</span>}
               {m.originalLanguage && <span>{languageName(m.originalLanguage)}</span>}
@@ -124,9 +123,9 @@ export default function MediaDetailsPage() {
             {m.originalTitle && m.originalTitle !== m.title && <p className="mt-1 text-fg/70">{m.originalTitle}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
               {m.communityRating > 0 && <span className="flex items-center gap-1.5"><RatingBadge value={m.communityRating} /><span className="text-muted">({m.ratingCount.toLocaleString()} ratings)</span></span>}
-              {m.memberRating.count > 0 && <span className="text-muted">Nexus members: <span className="text-fg font-semibold">{m.memberRating.average}/10</span> ({m.memberRating.count})</span>}
+              {m.memberRating.count > 0 && <span className="text-muted">Community members: <span className="text-fg font-semibold">{m.memberRating.average}/10</span> ({m.memberRating.count})</span>}
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">{m.genreList.map((g) => <Link key={g.slug} to={`/discover?genre=${g.slug}`} className="rounded-full border border-white/20 px-3 py-0.5 text-xs hover:border-accent">{g.name}</Link>)}</div>
+            <div className="mt-3 flex flex-wrap gap-2">{m.genreList.map((g) => <Link key={g.slug} to={`/discover?genre=${g.slug}`} className="rounded-full border border-fg/20 px-3 py-0.5 text-xs hover:border-accent">{g.name}</Link>)}</div>
             <p className="mt-4 text-fg/85 leading-relaxed max-w-2xl">{m.synopsis}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {m.isPlayable ? (
@@ -142,7 +141,7 @@ export default function MediaDetailsPage() {
               <Button size="lg" variant="secondary" icon={<Heart className={cn('size-5', st?.isFavorite && 'fill-danger text-danger')} />} onClick={() => actions.toggleFavorite(!st?.isFavorite)} aria-pressed={!!st?.isFavorite} aria-label={st?.isFavorite ? 'Remove from favorites' : 'Add to favorites'}>
                 <span className="hidden sm:inline">{st?.isFavorite ? 'Favorited' : 'Favorite'}</span>
               </Button>
-              {m.trailerUrl && <a href={m.trailerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-lg px-4 text-sm font-semibold hover:bg-white/5"><Youtube className="size-5" />Trailer</a>}
+              {m.trailerUrl && <a href={m.trailerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-lg px-4 text-sm font-semibold hover:bg-fg/5"><Youtube className="size-5" />Trailer</a>}
             </div>
           </div>
         </div>

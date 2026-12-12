@@ -14,7 +14,7 @@ function ContinueCard({ item }: { item: ContinueWatchingItem }) {
   const pct = item.durationSeconds ? item.positionSeconds / item.durationSeconds : 0;
   return (
     <Link to={href} className="group w-[260px] md:w-[300px] shrink-0 snap-start" aria-label={`Resume ${item.media.title}`}>
-      <div className="relative aspect-video overflow-hidden rounded-[var(--radius-card)] bg-surface ring-1 ring-white/5 group-hover:ring-accent/60 transition">
+      <div className="theme-dark relative aspect-video overflow-hidden rounded-[var(--radius-card)] bg-surface ring-1 ring-fg/5 group-hover:ring-accent/60 transition">
         {item.media.backdropUrl && <img src={item.media.backdropUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
         <div className="absolute inset-0 grid place-items-center opacity-0 group-hover:opacity-100 transition-opacity"><span className="grid size-12 place-items-center rounded-full bg-fg text-bg"><Play className="size-5 fill-current" /></span></div>
@@ -22,7 +22,7 @@ function ContinueCard({ item }: { item: ContinueWatchingItem }) {
           <p className="text-sm font-semibold truncate">{item.media.title}</p>
           <p className="text-xs text-fg/70 truncate">{item.episode ? `S${item.episode.seasonNumber} · E${item.episode.number} — ${item.episode.title}` : `${formatDuration(item.durationSeconds - item.positionSeconds)} left`}</p>
         </div>
-        <div className="absolute inset-x-0 bottom-0 h-1 bg-white/15"><div className="h-full bg-accent" style={{ width: `${Math.max(3, pct * 100)}%` }} /></div>
+        <div className="absolute inset-x-0 bottom-0 h-1 bg-fg/15"><div className="h-full bg-accent" style={{ width: `${Math.max(3, pct * 100)}%` }} /></div>
       </div>
     </Link>
   );
@@ -48,7 +48,7 @@ export function HomePage() {
         {!user && status === 'anonymous' && (
           <div className="mx-4 md:mx-8 rounded-2xl border border-line bg-surface p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-4 justify-between">
             <div>
-              <h2 className="text-lg font-semibold">Make Nexus yours</h2>
+              <h2 className="text-lg font-semibold">Make Just Side Watching yours</h2>
               <p className="text-sm text-muted mt-1">Sign in for Continue Watching, recommendations, watchlists and what your friends are watching.</p>
             </div>
             <Link to="/register" className="text-sm font-semibold text-accent hover:underline">Create a free account →</Link>

@@ -142,7 +142,7 @@ export function buildOpenApi() {
   }
   return {
     openapi: '3.0.3',
-    info: { title: 'Nexus API', version: '1.0.0', description: 'Versioned REST API for the Nexus social streaming platform. All responses use `{ data, meta? }` on success and `{ error: { code, message, details? } }` on failure.' },
+    info: { title: 'Just Side Watching API', version: '1.0.0', description: 'Versioned REST API for the Nexus social streaming platform. All responses use `{ data, meta? }` on success and `{ error: { code, message, details? } }` on failure.' },
     servers: [{ url: '/api/v1' }],
     components: {
       securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },

@@ -1,4 +1,4 @@
-import { Clapperboard, Compass, Film, Home, Library, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings, Shield, Sparkles, Tv, User, Users } from 'lucide-react';
+import { Clapperboard, Compass, Eye, Film, Home, Library, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings, Shield, Sparkles, Tv, User, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NotificationBell } from '@/components/NotificationBell';
@@ -20,14 +20,14 @@ const NAV = [
 ];
 
 function readCollapsed() {
-  try { return localStorage.getItem('nexus.sidebar') === 'collapsed'; } catch { return false; }
+  try { return localStorage.getItem('jsw.sidebar') === 'collapsed'; } catch { return false; }
 }
 
 export function Logo({ compact }: { compact?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2 font-extrabold tracking-tight text-lg" aria-label="Nexus home">
-      <span className="grid size-8 place-items-center rounded-lg bg-accent text-white"><Clapperboard className="size-4.5" /></span>
-      {!compact && <span>Nexus</span>}
+    <Link to="/" className="flex items-center gap-2 font-extrabold tracking-tight text-base whitespace-nowrap" aria-label="Just Side Watching home">
+      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-white"><Eye className="size-4.5" /></span>
+      {!compact && <span>Just Side Watching</span>}
     </Link>
   );
 }
@@ -38,7 +38,7 @@ export function AppLayout() {
   const [menu, setMenu] = useState(false);
   const loc = useLocation();
   useEffect(() => {
-    try { localStorage.setItem('nexus.sidebar', collapsed ? 'collapsed' : 'open'); } catch { /* storage unavailable */ }
+    try { localStorage.setItem('jsw.sidebar', collapsed ? 'collapsed' : 'open'); } catch { /* storage unavailable */ }
   }, [collapsed]);
   useEffect(() => { setMenu(false); window.scrollTo({ top: 0 }); }, [loc.pathname]);
 
@@ -46,21 +46,21 @@ export function AppLayout() {
     <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-[200] focus:top-2 focus:left-2 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2">Skip to content</a>
       {/* Desktop sidebar */}
-      <aside className={cn('hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line bg-bg/95 backdrop-blur transition-[width] duration-300 ease-out-soft', collapsed ? 'w-[72px]' : 'w-60')} aria-label="Main navigation">
+      <aside className={cn('hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line bg-bg/95 backdrop-blur transition-[width] duration-300 ease-out-soft', collapsed ? 'w-[72px]' : 'w-64')} aria-label="Main navigation">
         <div className={cn('flex h-16 items-center', collapsed ? 'justify-center' : 'justify-between px-4')}>
           <Logo compact={collapsed} />
-          {!collapsed && <button aria-label="Collapse sidebar" onClick={() => setCollapsed(true)} className="rounded-md p-1.5 text-muted hover:text-fg hover:bg-white/5"><PanelLeftClose className="size-4" /></button>}
+          {!collapsed && <button aria-label="Collapse sidebar" onClick={() => setCollapsed(true)} className="rounded-md p-1.5 text-muted hover:text-fg hover:bg-fg/5"><PanelLeftClose className="size-4" /></button>}
         </div>
-        {collapsed && <button aria-label="Expand sidebar" onClick={() => setCollapsed(false)} className="mx-auto mb-2 rounded-md p-1.5 text-muted hover:text-fg hover:bg-white/5"><PanelLeftOpen className="size-4" /></button>}
+        {collapsed && <button aria-label="Expand sidebar" onClick={() => setCollapsed(false)} className="mx-auto mb-2 rounded-md p-1.5 text-muted hover:text-fg hover:bg-fg/5"><PanelLeftOpen className="size-4" /></button>}
         <nav className="flex-1 space-y-1 px-3 py-2">
           {NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} title={collapsed ? label : undefined}
-              className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-accent/15 text-fg' : 'text-muted hover:text-fg hover:bg-white/5')}>
+              className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-accent/15 text-fg' : 'text-muted hover:text-fg hover:bg-fg/5')}>
               {({ isActive }) => (<><Icon className={cn('size-5 shrink-0', isActive && 'text-accent')} />{!collapsed && <span>{label}</span>}</>)}
             </NavLink>
           ))}
           {user?.role === 'ADMIN' && (
-            <NavLink to="/admin" title={collapsed ? 'Admin' : undefined} className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-accent/15 text-fg' : 'text-muted hover:text-fg hover:bg-white/5')}>
+            <NavLink to="/admin" title={collapsed ? 'Admin' : undefined} className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-accent/15 text-fg' : 'text-muted hover:text-fg hover:bg-fg/5')}>
               <Shield className="size-5 shrink-0" />{!collapsed && <span>Admin</span>}
             </NavLink>
           )}
@@ -68,13 +68,13 @@ export function AppLayout() {
         {!collapsed && <p className="px-5 pb-4 text-[11px] leading-relaxed text-muted/70">Demo catalog and media are fictional and CC0-licensed.</p>}
       </aside>
 
-      <div className={cn('transition-[padding] duration-300 ease-out-soft', collapsed ? 'md:pl-[72px]' : 'md:pl-60')}>
+      <div className={cn('transition-[padding] duration-300 ease-out-soft', collapsed ? 'md:pl-[72px]' : 'md:pl-64')}>
         {/* Top bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line/60 bg-bg/80 px-4 md:px-8 backdrop-blur-lg">
           <div className="md:hidden"><Logo /></div>
           <SearchBox className="hidden sm:block flex-1 max-w-xl" />
           <div className="ml-auto flex items-center gap-1.5">
-            <Link to="/search" className="sm:hidden grid size-10 place-items-center rounded-full hover:bg-white/5" aria-label="Search"><Search className="size-5" /></Link>
+            <Link to="/search" className="sm:hidden grid size-10 place-items-center rounded-full hover:bg-fg/5" aria-label="Search"><Search className="size-5" /></Link>
             {user ? (
               <>
                 <NotificationBell />
@@ -88,11 +88,11 @@ export function AppLayout() {
                         <p className="text-sm font-semibold truncate">{user.displayName}</p>
                         <p className="text-xs text-muted truncate">@{user.username}</p>
                       </div>
-                      <Link to={`/profile/${user.username}`} className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-white/5"><User className="size-4" />Profile</Link>
-                      <Link to="/watchlist" className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-white/5"><Library className="size-4" />Watchlist</Link>
-                      <Link to="/history" className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-white/5"><Clapperboard className="size-4" />History</Link>
-                      <Link to="/settings" className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-white/5"><Settings className="size-4" />Settings</Link>
-                      <button onClick={() => void logout()} className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-danger hover:bg-white/5"><LogOut className="size-4" />Sign out</button>
+                      <Link to={`/profile/${user.username}`} className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-fg/5"><User className="size-4" />Profile</Link>
+                      <Link to="/watchlist" className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-fg/5"><Library className="size-4" />Watchlist</Link>
+                      <Link to="/history" className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-fg/5"><Clapperboard className="size-4" />History</Link>
+                      <Link to="/settings" className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-fg/5"><Settings className="size-4" />Settings</Link>
+                      <button onClick={() => void logout()} className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-danger hover:bg-fg/5"><LogOut className="size-4" />Sign out</button>
                     </div>
                   )}
                 </div>

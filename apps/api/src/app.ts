@@ -40,7 +40,7 @@ export function createApp() {
 
   const openapi = buildOpenApi();
   app.get('/api/v1/openapi.json', (_req, res) => res.json(openapi));
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'Nexus API' }));
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'Just Side Watching API' }));
 
   app.use('/api/v1', apiLimiter, authenticate, api);
   app.use(notFoundHandler);

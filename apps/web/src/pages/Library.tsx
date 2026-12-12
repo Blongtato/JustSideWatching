@@ -23,7 +23,7 @@ export function LibraryGrid({ items }: { items: LibraryEntryDTO[] }) {
         <div key={e.id}>
           <MediaCard media={e.media} />
           <div className="mt-1 flex flex-wrap items-center gap-1.5 px-0.5 text-[11px] text-muted">
-            {e.status && <span className="rounded bg-white/5 px-1.5 py-0.5">{LIBRARY_STATUS_LABELS[e.status]}</span>}
+            {e.status && <span className="rounded bg-fg/5 px-1.5 py-0.5">{LIBRARY_STATUS_LABELS[e.status]}</span>}
             {e.isFavorite && <Heart className="size-3 fill-danger text-danger" aria-label="Favorite" />}
             {e.rating && <span>★ {e.rating}</span>}
             {e.episodesWatched > 0 && <span>{e.episodesWatched} eps</span>}
