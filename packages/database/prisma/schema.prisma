@@ -52,12 +52,21 @@ enum ExternalProvider {
   MAL
   IMDB
   TVDB
+  KITSU
 }
 
 enum SourceProvider {
   LOCAL
   HTTP
   TORRENT
+  HLS
+}
+
+enum AddonHealth {
+  UNKNOWN
+  HEALTHY
+  DEGRADED
+  DOWN
 }
 
 enum StreamStatus {
@@ -160,6 +169,7 @@ model User {
   reports           Report[]           @relation("Reporter")
   resolvedReports   Report[]           @relation("Resolver")
   createdSources    MediaSource[]
+  installedAddons   AddonProvider[]
 
   @@index([createdAt])
 }
@@ -267,6 +277,7 @@ model Media {
   ratings     Rating[]
   reviews     Review[]
   activities  Activity[]
+  addonLinks  AddonMediaLink[]
 
   @@index([type, popularity])
   @@index([popularity])
@@ -343,6 +354,7 @@ model Episode {
   sources  MediaSource[]
   progress WatchProgress[]
   history  WatchHistory[]
+  addonLinks AddonMediaLink[]
 
   @@unique([seasonId, number])
   @@index([mediaId, airDate])
@@ -394,12 +406,99 @@ model MediaSource {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
-  media     Media              @relation(fields: [mediaId], references: [id], onDelete: Cascade)
-  episode   Episode?           @relation(fields: [episodeId], references: [id], onDelete: Cascade)
-  createdBy User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  sessions  StreamingSession[]
+  // ── Add-on resolved sources (null for administrator-configured sources) ──
+  addonProviderId   String?
+  // Deduplication key: "bt:<infohash>:<fileIdx>" or the normalized URL. Scoped by mediaId + scopeKey.
+  sourceKey         String?
+  // episodeId, or "MAIN" for the title itself.
+  scopeKey          String   @default("MAIN")
+  // Extra hosts this source may contact (the add-on's approved stream hosts). Server-side only.
+  allowedHosts      String[] @default([])
+  resolution        String?
+  audioLanguages    String[] @default([])
+  subtitleLanguages String[] @default([])
+  sizeBytes         BigInt?
+  // Parsed descriptive characteristics: codec, hdr, seeders, variant (sub/dub), alsoFrom, filename.
+  characteristics   Json     @default("{}")
+  lastSeenAt        DateTime?
 
+  media         Media              @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  episode       Episode?           @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  createdBy     User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  addonProvider AddonProvider?     @relation(fields: [addonProviderId], references: [id], onDelete: Cascade)
+  sessions      StreamingSession[]
+
+  @@unique([mediaId, scopeKey, sourceKey])
   @@index([mediaId, isEnabled])
+  @@index([episodeId])
+  @@index([addonProviderId])
+}
+
+// ─────────────────────────── Add-on providers ───────────────────────────
+
+/**
+ * An administrator-approved add-on that speaks the Stremio add-on protocol
+ * (https://stremio.github.io/stremio-addon-sdk/protocol.html).
+ */
+model AddonProvider {
+  id            String      @id @default(uuid())
+  // manifest.id, e.g. "org.example.addon"
+  addonId       String
+  name          String
+  description   String      @default("")
+  version       String
+  // Public transport URL ending in /manifest.json. Must not contain secrets (those go in credentials).
+  manifestUrl   String      @unique
+  manifest      Json
+  types         String[]    @default([])
+  resources     String[]    @default([])
+  idPrefixes    String[]    @default([])
+  logoUrl       String?
+  enabled       Boolean     @default(false)
+  // Lower numbers win when sources from several providers are identical.
+  priority      Int         @default(100)
+  // Non-secret settings: timeoutMs, cacheMinutes, streamCacheMinutes, disabledCatalogs.
+  settings      Json        @default("{}")
+  // What the provider may be used for: resources, stream kinds and stream hosts.
+  permissions   Json        @default("{}")
+  // AES-256-GCM encrypted JSON ({ pathConfig?, headers? }). Never returned by the API.
+  credentials   String?
+  // Licensing / authorization statement recorded by the administrator at install time.
+  license       String
+  isDemo        Boolean     @default(false)
+  health        AddonHealth @default(UNKNOWN)
+  lastCheckedAt DateTime?
+  lastLatencyMs Int?
+  lastError     String?
+  failureCount  Int         @default(0)
+  installedById String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  installedBy User?            @relation(fields: [installedById], references: [id], onDelete: SetNull)
+  sources     MediaSource[]
+  links       AddonMediaLink[]
+
+  @@index([enabled, priority])
+}
+
+/** Cross-provider ID mapping: an add-on's own ID for a title or episode → local catalog rows. */
+model AddonMediaLink {
+  id              String   @id @default(uuid())
+  addonProviderId String
+  // The add-on's ID (e.g. "tt0123456", "kitsu:1234", "tt0123456:1:2", "example:abc").
+  stremioId       String
+  stremioType     String
+  mediaId         String
+  episodeId       String?
+  createdAt       DateTime @default(now())
+
+  addonProvider AddonProvider @relation(fields: [addonProviderId], references: [id], onDelete: Cascade)
+  media         Media         @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  episode       Episode?      @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([addonProviderId, stremioId])
+  @@index([mediaId])
   @@index([episodeId])
 }
 

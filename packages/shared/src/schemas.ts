@@ -165,6 +165,84 @@ export const sourceCreateSchema = z.object({
 export type SourceCreateInput = z.infer<typeof sourceCreateSchema>;
 export const sourceUpdateSchema = sourceCreateSchema.omit({ mediaId: true, provider: true }).partial();
 
+// ─────────────── Add-on providers ───────────────
+
+const hostPattern = z.string().trim().toLowerCase().regex(/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$|^\d{1,3}(\.\d{1,3}){3}$/, 'Enter a host name such as media.example.org or *.example.org');
+
+export const addonManifestUrlSchema = z.string().trim().url().max(2048)
+  .refine((u) => /^https?:\/\//i.test(u), 'Only http(s) add-on URLs are supported')
+  .refine((u) => { try { return new URL(u).pathname.endsWith('/manifest.json'); } catch { return false; } }, 'The URL must end in /manifest.json');
+
+export const addonPermissionsSchema = z.object({
+  catalog: z.boolean().default(true),
+  meta: z.boolean().default(true),
+  stream: z.boolean().default(true),
+  subtitles: z.boolean().default(true),
+  streamKinds: z.array(z.enum(['HTTP', 'HLS', 'TORRENT'])).max(3).default(['HTTP', 'HLS']),
+  streamHosts: z.array(hostPattern).max(50).default([]),
+  adminOnly: z.boolean().default(false),
+});
+
+export const addonSettingsSchema = z.object({
+  timeoutMs: z.number().int().min(1000).max(30_000).default(8000),
+  cacheMinutes: z.number().int().min(0).max(7 * 24 * 60).default(360),
+  streamCacheMinutes: z.number().int().min(0).max(24 * 60).default(15),
+  disabledCatalogs: z.array(z.string().max(200)).max(200).default([]),
+});
+
+/** Write-only credentials. pathConfig is the configuration segment some add-ons expect before /manifest.json. */
+export const addonCredentialsSchema = z.object({
+  pathConfig: z.string().max(2000).regex(/^[A-Za-z0-9%._~|=,:;+!*'()@$-]*$/, 'pathConfig may only contain URL-safe characters (no / ? #)').optional(),
+  headers: z.record(z.string().regex(/^[A-Za-z0-9-]{1,64}$/), z.string().max(2000)).optional()
+    .refine((h) => !h || Object.keys(h).length <= 10, 'At most 10 headers'),
+});
+
+export const addonPreviewSchema = z.object({ manifestUrl: addonManifestUrlSchema });
+
+export const addonInstallSchema = z.object({
+  manifestUrl: addonManifestUrlSchema,
+  license: trimmed(10, 1000),
+  acknowledgeAuthorization: z.literal(true, { errorMap: () => ({ message: 'Confirm that you are authorized to use the content this provider supplies' }) }),
+  enabled: z.boolean().default(false),
+  priority: z.number().int().min(0).max(10_000).optional(),
+  permissions: addonPermissionsSchema.partial().optional(),
+  settings: addonSettingsSchema.partial().optional(),
+  credentials: addonCredentialsSchema.optional(),
+});
+export type AddonInstallInput = z.infer<typeof addonInstallSchema>;
+
+export const addonUpdateSchema = z.object({
+  enabled: z.boolean().optional(),
+  priority: z.number().int().min(0).max(10_000).optional(),
+  license: trimmed(10, 1000).optional(),
+  permissions: addonPermissionsSchema.partial().optional(),
+  settings: addonSettingsSchema.partial().optional(),
+  /** null clears stored credentials. */
+  credentials: addonCredentialsSchema.nullable().optional(),
+});
+export type AddonUpdateInput = z.infer<typeof addonUpdateSchema>;
+
+export const addonReorderSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(200) });
+
+export const addonCatalogQuerySchema = z.object({
+  type: z.string().min(1).max(50),
+  catalogId: z.string().min(1).max(200),
+  search: z.string().trim().max(200).optional(),
+  genre: z.string().trim().max(100).optional(),
+  skip: z.coerce.number().int().min(0).max(100_000).default(0),
+});
+
+export const addonImportSchema = z.object({
+  providerId: z.string().uuid(),
+  type: z.string().min(1).max(50),
+  stremioId: z.string().min(1).max(300),
+});
+
+export const sourceResolveQuerySchema = z.object({
+  episodeId: z.string().uuid().optional(),
+  refresh: z.preprocess((v) => v === 'true' || v === '1' || v === true, z.boolean()).default(false),
+});
+
 export const streamStartSchema = z.object({ sourceId: z.string().uuid() });
 
 export const adminUserUpdateSchema = z.object({

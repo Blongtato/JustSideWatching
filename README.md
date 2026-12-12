@@ -14,6 +14,7 @@
 - [Running locally without Docker](#running-locally-without-docker)
 - [Configuration](#configuration)
 - [Media providers](#media-providers)
+- [Add-on providers (Stremio protocol)](#add-on-providers-stremio-protocol)
 - [Metadata providers (TMDB / AniList)](#metadata-providers-tmdb--anilist)
 - [Architecture](#architecture)
 - [Testing](#testing)
@@ -29,8 +30,16 @@
 - Discover page that combines type, genre, year range, minimum rating, language, “playable now” and sort filters, all kept in the URL so views can be shared
 - Personalized homepage: hero carousel, Continue Watching, trending rows, Popular This Week, Recently Added, New Episodes, Recommended For You (deterministic, no AI), Popular Among Friends and My Watchlist
 
+**Add-on providers (Stremio add-on protocol)**
+- Install administrator-approved providers by manifest URL. Each can be enabled or disabled, ordered, configured, given its own permissions and stream-host allow-list, health-checked, and given encrypted credentials
+- Catalogs, metadata, streams and subtitles from several providers at once, so the app doesn't depend on any single index or service
+- **Explore providers**: browse and search provider catalogs (movies, series, seasonal anime, upcoming, international) whether or not a stream exists. Titles are imported on demand
+- IMDb, TMDB, Kitsu, AniList/MAL, internal and add-on-specific IDs are mapped across providers. Original-language and alternative titles, specials/OVAs and episode mapping are supported
+- Sources are de-duplicated across providers and show their characteristics (resolution, audio and subtitle languages, sub/dub, size, availability), plus per-provider diagnostics
+- Bundled CC0 demo providers demonstrate the whole flow with no paid service. See [documentation/PROVIDERS.md](documentation/PROVIDERS.md)
+
 **Streaming**
-- A `MediaSourceProvider` interface with three implementations: **Local**, **HTTP** and **Torrent** (WebTorrent)
+- A `MediaSourceProvider` interface with four implementations: **Local**, **HTTP**, **remote HLS** (proxied) and **Torrent** (WebTorrent)
 - HTTP byte-range streaming (`206 Partial Content`), so seeking works
 - ffprobe-based playback plans: browser-compatible files are served directly, and anything else is remuxed or transcoded to HLS with FFmpeg
 - Torrents: file selection, progressive download, piece prioritization driven by range reads, live peers/speed/buffer status, cancellation, temp-file cleanup, size and storage caps, and no seeding
@@ -163,6 +172,14 @@ Only **administrators** can create sources. Every source is validated by its pro
 - **Torrent:** `locator` is a `magnet:` URI or `file:relative/path.torrent` under `MEDIA_ROOT`, and a license is required. Web-seed and exact-source URLs that fail the HTTP allow-list are removed, and private trackers are only used when allow-listed. Nexus never uploads unless `TORRENT_SEED_ENABLED=true`. [`documentation/source-catalog.example.json`](documentation/source-catalog.example.json) lists the Blender Foundation's CC-BY open movies as examples of authorized torrents.
 
 To add another provider, implement `MediaSourceProvider` (`apps/api/src/providers/types.ts`) and register it in `apps/api/src/stream/manager.ts`. See [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-provider).
+
+## Add-on providers (Stremio protocol)
+
+Catalogs, metadata, streams and subtitles can also come from add-ons that implement the [Stremio add-on protocol](https://stremio.github.io/stremio-addon-sdk/protocol.html). Administrators install them under **Admin → Providers**. Installing one requires a licensing statement, and by default a new provider may only serve HTTP/HLS streams from hosts the administrator approves. No third-party provider is configured. The demo seed registers two CC0 demo providers served by the demo-media service (`/addon/manifest.json`, `/addon-mirror/manifest.json`).
+
+Members browse provider catalogs under **Explore providers**, and search shows provider titles too. Opening a title imports it, and its details page and player then list every authorized source from every provider, de-duplicated and labelled with its characteristics. Titles without a source show **No authorized source**.
+
+The full guide is [documentation/PROVIDERS.md](documentation/PROVIDERS.md). It covers the supported protocol surface, ID mapping, configuration (`PROVIDER_*` variables), the security model and licensing requirements.
 
 ## Metadata providers (TMDB / AniList)
 

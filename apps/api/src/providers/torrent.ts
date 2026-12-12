@@ -113,7 +113,9 @@ export class TorrentMediaProvider implements MediaSourceProvider {
       if (path.isAbsolute(f.path) || f.path.split(/[\\/]/).includes('..')) throw new Error('Torrent contains unsafe file paths');
     }
     if (wanted) {
-      const match = files.find((f) => f.path === wanted || f.name === wanted);
+      // "#<n>" selects the n-th file (Stremio fileIdx); otherwise match by path or name.
+      const idx = /^#(\d+)$/.exec(wanted);
+      const match = idx ? files[Number(idx[1])] : files.find((f) => f.path === wanted || f.name === wanted);
       if (!match) throw new Error('Configured file was not found in the torrent');
       if (!VIDEO_EXTENSIONS.has(path.extname(match.name).toLowerCase())) throw new Error('Configured file is not a video');
       return match;

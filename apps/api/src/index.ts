@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { config } from './lib/config.js';
 import { logger } from './lib/logger.js';
 import { startScheduler } from './workers/scheduler.js';
+import { closeAddonClient } from './services/addons/client.js';
 import { initStreaming, shutdownStreaming } from './stream/manager.js';
 
 // Third-party streaming libraries can throw from internal callbacks. Log instead of taking every
@@ -25,6 +26,7 @@ async function main() {
     stopScheduler();
     server.close();
     await shutdownStreaming().catch(() => {});
+    await closeAddonClient();
     await prisma.$disconnect();
     process.exit(0);
   };

@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## Status by phase
 
@@ -14,13 +14,15 @@ Last updated: 2026-12-11
 | 6 | Follows, blocks, reviews, likes, comments, lists, feed, notifications, reports | ✅ Done |
 | 7 | Admin dashboard, responsive UI, accessibility | ✅ Done |
 | 8 | Tests, security review, documentation, CI | ✅ Done |
+| 29 | Modular Stremio-compatible provider system (add-on registry, catalogs, ID mapping, source resolution, remote HLS, admin UI, CC0 demo add-ons) | ✅ Done — see [documentation/PROVIDERS.md](documentation/PROVIDERS.md) |
 
 ## Verification performed
 
 - `pnpm lint`, `pnpm typecheck` (4 packages) and `pnpm build` all pass.
 - **Unit tests:** shared 5/5, web 4/4.
-- **API integration tests:** 49/49 against PostgreSQL 16 with real FFmpeg and WebTorrent.
-- **Playwright E2E:** 8/8. The run used both the dev servers and the production bundles (API `dist/` + `vite preview` as a stand-in for nginx) on a freshly migrated and seeded database.
+- **API integration tests:** 71/71 against PostgreSQL 16 with real FFmpeg and WebTorrent. 22 of them cover add-on providers: protocol helpers, the SSRF/timeout/size/redirect guards, admin install and permissions, encrypted credentials, catalogs, import, ID mapping, de-duplication, HTTP and remote HLS playback, re-authorization and the no-source state.
+- **Playwright E2E:** 11/11, including the provider journey (admin health test → explore catalog → import → play → resume → no-authorized-source title).
+- Earlier E2E run: 8/8. The run used both the dev servers and the production bundles (API `dist/` + `vite preview` as a stand-in for nginx) on a freshly migrated and seeded database.
 - **Manual browser checks in Chrome:** direct MP4, HLS remux (MKV), HLS transcode (MPEG-4 AVI), HTTP provider and torrent provider all played back. Watching an episode exposes next/previous, and the torrent overlay shows live peers and download progress.
 - **Container start sequence** (`docker/api-entrypoint.sh`) run on a fresh database: migrations → seed → serve, then a second start that is idempotent.
 
@@ -45,6 +47,9 @@ Last updated: 2026-12-11
 - **`uint8-util` is pinned to 2.2.6** via a pnpm override: 2.3.x breaks WebTorrent 2.8 (`arr2hex` on string info hashes).
 
 ## Known issues and limitations
+
+- Add-on providers: archive (`rarUrls`/`zipUrls`…), Usenet, YouTube and external-link streams are recognized but not played. Streams that need `proxyHeaders` are refused. Encrypted HLS is refused by design.
+- The `addon_providers` migration was written by hand in Prisma's format (same reason as above). Include it in the `prisma migrate diff` check.
 
 - Streaming sessions are held in process memory. Multi-instance deployments need sticky routing (see SECURITY.md §1).
 - HLS output has a single rendition. Quality selection switches between configured source variants.

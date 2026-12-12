@@ -16,7 +16,7 @@ export async function listSources(req: Request, res: Response) {
   const mediaId = typeof req.query.mediaId === 'string' ? req.query.mediaId : undefined;
   const episodeId = typeof req.query.episodeId === 'string' ? req.query.episodeId : undefined;
   const rows = await prisma.mediaSource.findMany({
-    where: { isEnabled: true, ...(mediaId ? { mediaId } : {}), episodeId: episodeId ?? (mediaId ? null : undefined) },
+    where: { isEnabled: true, addonProviderId: null, ...(mediaId ? { mediaId } : {}), episodeId: episodeId ?? (mediaId ? null : undefined) },
     select: sourcePublicSelect,
     take: 100,
   });
@@ -91,6 +91,27 @@ export async function file(req: Request, res: Response) {
 export async function hls(req: Request, res: Response) {
   const s = manager.getLiveSession(param(req, 'id'), userId(req));
   const name = param(req, 'file');
+  if (s.source.provider === 'HLS') {
+    try {
+      const out = await manager.readRemoteHls(s, name, String(req.query.token ?? ''), typeof req.headers.range === 'string' ? req.headers.range : undefined);
+      if (!out) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Unknown playlist entry' } });
+      res.setHeader('Cache-Control', 'no-cache');
+      if (out.kind === 'playlist') {
+        res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
+        return res.send(out.text);
+      }
+      res.status(out.status);
+      for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
+      req.on('close', () => out.stream.destroy());
+      await pipeline(out.stream, res).catch(() => {});
+      return;
+    } catch (err) {
+      const status = (err as { status?: number }).status ?? 502;
+      logger.warn({ err: (err as Error).message }, 'Remote HLS request failed');
+      if (res.headersSent) return res.end();
+      return res.status(status).json({ error: { code: 'UPSTREAM_ERROR', message: (err as Error).message.replace(/https?:\/\/\S+/g, '[redacted]') } });
+    }
+  }
   const found = await manager.readHlsFile(s, name);
   if (!found) return res.status(404).json({ error: { code: 'NOT_READY', message: 'Segment not available yet' } });
   res.setHeader('Cache-Control', 'no-cache');

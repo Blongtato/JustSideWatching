@@ -30,7 +30,7 @@ export type Visibility = (typeof VISIBILITIES)[number];
 export const LIST_VISIBILITIES = ['PUBLIC', 'PRIVATE'] as const;
 export type ListVisibility = (typeof LIST_VISIBILITIES)[number];
 
-export const SOURCE_PROVIDERS = ['LOCAL', 'HTTP', 'TORRENT'] as const;
+export const SOURCE_PROVIDERS = ['LOCAL', 'HTTP', 'TORRENT', 'HLS'] as const;
 export type SourceProvider = (typeof SOURCE_PROVIDERS)[number];
 
 export const STREAM_STATUSES = ['STARTING', 'BUFFERING', 'READY', 'STOPPED', 'ERROR', 'EXPIRED'] as const;
@@ -56,3 +56,14 @@ export const COMPLETION_THRESHOLD = 0.9;
 /** How often the player persists progress, in milliseconds. */
 export const PROGRESS_SAVE_INTERVAL_MS = 10_000;
 export const MAX_PAGE_SIZE = 60;
+
+export const ADDON_HEALTH = ['UNKNOWN', 'HEALTHY', 'DEGRADED', 'DOWN'] as const;
+export type AddonHealth = (typeof ADDON_HEALTH)[number];
+
+/** Resources defined by the Stremio add-on protocol that Just Side Watching consumes. */
+export const ADDON_RESOURCES = ['catalog', 'meta', 'stream', 'subtitles'] as const;
+export type AddonResource = (typeof ADDON_RESOURCES)[number];
+
+/** Stream kinds an add-on can be permitted to supply. */
+export const ADDON_STREAM_KINDS = ['HTTP', 'HLS', 'TORRENT'] as const;
+export type AddonStreamKind = (typeof ADDON_STREAM_KINDS)[number];

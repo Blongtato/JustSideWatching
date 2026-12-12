@@ -7,6 +7,8 @@
  *  3. Runs a private BitTorrent tracker and seeds the CC0 demo torrent, so the
  *     TorrentMediaProvider can be demonstrated without depending on public swarms.
  *
+ *  4. Serves the bundled demonstration add-ons (Stremio add-on protocol) at /addon and /addon-mirror.
+ *
  * Seeding only happens here, only for this generated CC0 file, and only when
  * DEMO_SEEDER_ENABLED=true (the default for this service). The API itself never seeds
  * unless TORRENT_SEED_ENABLED=true.
@@ -14,6 +16,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import express from 'express';
+import { createDemoAddonRouter } from '../addons/demo-addon.js';
 import { config } from '../lib/config.js';
 import { DEMO_DIR, generateSamples, TORRENT_META } from './generate-samples.js';
 
@@ -27,6 +30,10 @@ async function main() {
   const app = express();
   app.get('/health', (_req, res) => res.json({ ok: true, seeding: SEED }));
   app.use('/demo', express.static(dir, { acceptRanges: true, index: false, dotfiles: 'deny', fallthrough: false }));
+  const publicBase = (process.env.DEMO_HTTP_BASE_URL ?? `http://localhost:${HTTP_PORT}`).replace(/\/$/, '');
+  const trackerUrl = process.env.DEMO_TRACKER_URL ?? `http://localhost:${TRACKER_PORT}/announce`;
+  app.use(await createDemoAddonRouter({ mediaBaseUrl: publicBase, trackerUrl, demoDir: dir }));
+  console.log(`[demo-media] Demo add-ons at ${publicBase}/addon/manifest.json and ${publicBase}/addon-mirror/manifest.json`);
   app.listen(HTTP_PORT, '0.0.0.0', () => console.log(`[demo-media] HTTP sample server on :${HTTP_PORT}/demo`));
 
   if (!SEED) {

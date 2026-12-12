@@ -7,7 +7,9 @@ import type { SourceProvider, StreamSessionDTO, StreamStatus } from '@nexus/shar
 import { config } from '../lib/config.js';
 import { AppError, forbidden, notFound, tooMany, unavailable } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
-import { HttpMediaProvider } from '../providers/http.js';
+import { guardedRequest, HttpMediaProvider } from '../providers/http.js';
+import { HlsMediaProvider } from '../providers/hls.js';
+import { authorizeAddonSource, type SubtitleTrack } from '../services/addons/streams.js';
 import { LocalMediaProvider, resolveInsideRoot } from '../providers/local.js';
 import { TorrentMediaProvider } from '../providers/torrent.js';
 import type { MediaSourceProvider } from '../providers/types.js';
@@ -18,6 +20,7 @@ export const providers: Record<SourceProvider, MediaSourceProvider> = {
   LOCAL: new LocalMediaProvider(),
   HTTP: new HttpMediaProvider(),
   TORRENT: new TorrentMediaProvider(),
+  HLS: new HlsMediaProvider(),
 };
 
 interface LiveSession {
@@ -35,6 +38,8 @@ interface LiveSession {
   hlsDone?: boolean;
   hlsError?: string;
   status: StreamStatus;
+  /** Set once provider.startSession() resolved; before that the provider has no state for this id. */
+  providerReady?: boolean;
   error?: string;
   lastAccess: number;
   startedAt: number;
@@ -50,8 +55,15 @@ function sanitizeError(err: unknown): string {
 }
 
 export async function startStream(userId: string, sourceId: string): Promise<StreamSessionDTO> {
-  const source = await prisma.mediaSource.findUnique({ where: { id: sourceId } });
-  if (!source || !source.isEnabled) throw notFound('Playback source');
+  const row = await prisma.mediaSource.findUnique({ where: { id: sourceId } });
+  if (!row || !row.isEnabled) throw notFound('Playback source');
+  // Add-on sources are re-authorized against the provider's current permissions before anything is fetched.
+  const addonAuth = await authorizeAddonSource(row, userId);
+  if (!addonAuth.ok) {
+    logger.warn({ sourceId, reason: addonAuth.reason }, 'Add-on source failed authorization');
+    throw new AppError(422, 'SOURCE_UNAVAILABLE', `This source is not available: ${addonAuth.reason}`);
+  }
+  const source = addonAuth.source;
   const provider = providers[source.provider];
 
   // Reuse an existing live session for the same user + source (e.g. page reload).
@@ -82,6 +94,14 @@ export async function startStream(userId: string, sourceId: string): Promise<Str
   try {
     const meta = await provider.startSession(db.id, source);
     Object.assign(session, { size: meta.size, mimeType: meta.mimeType, fileName: meta.fileName });
+    session.providerReady = true;
+    if (provider instanceof HlsMediaProvider) {
+      session.plan = { mode: 'hls', videoCopy: true, audioCopy: true, remote: true };
+      session.status = refreshStatus(session);
+      await persist(session);
+      logger.info({ sessionId: db.id, provider: source.provider, mode: 'hls-proxy' }, 'Streaming session started');
+      return toDTO(session);
+    }
     const localPath = provider instanceof LocalMediaProvider ? provider.filePath(db.id) : null;
     const probeInput = localPath ?? (await provider.createReadStream(db.id, { start: 0, end: Math.min(meta.size, 16 * 1024 * 1024) - 1 }));
     const info = await probe(probeInput).catch((err) => {
@@ -118,11 +138,13 @@ export async function startStream(userId: string, sourceId: string): Promise<Str
 
 function refreshStatus(s: LiveSession): StreamStatus {
   if (s.status === 'STOPPED' || s.status === 'EXPIRED' || s.status === 'ERROR') return s.status;
+  // A concurrent request (e.g. a page reload) can see the session before the provider has state for it.
+  if (!s.providerReady) return 'STARTING';
   if (s.hlsError) { s.error = s.hlsError; return 'ERROR'; }
   const ps = s.provider.getStatus(s.id);
   if (ps.status === 'STOPPED') return 'STOPPED';
   if (ps.status === 'ERROR') { s.error = ps.message ?? 'Playback source failed'; return 'ERROR'; }
-  if (s.plan.mode === 'hls') {
+  if (s.plan.mode === 'hls' && !s.plan.remote) {
     const playlist = path.join(s.hlsDir!, 'index.m3u8');
     return existsSync(playlist) ? 'READY' : 'BUFFERING';
   }
@@ -140,7 +162,7 @@ async function hlsSegmentsReady(s: LiveSession): Promise<number> {
 
 async function toDTOAsync(s: LiveSession): Promise<StreamSessionDTO> {
   const dto = toDTO(s);
-  if (s.plan.mode === 'hls') dto.bufferedSeconds = await hlsSegmentsReady(s);
+  if (s.plan.mode === 'hls' && !s.plan.remote) dto.bufferedSeconds = await hlsSegmentsReady(s);
   return dto;
 }
 
@@ -149,7 +171,7 @@ function toDTO(s: LiveSession): StreamSessionDTO {
   const ps = s.provider.getStatus(s.id);
   const token = signStreamToken(s.userId, s.id);
   const base = `/api/v1/stream/${s.id}`;
-  const subs = Array.isArray(s.source.subtitles) ? (s.source.subtitles as Array<{ lang: string; label: string }>) : [];
+  const subs = Array.isArray(s.source.subtitles) ? (s.source.subtitles as unknown as SubtitleTrack[]) : [];
   // Direct streams can start while buffering (range reads wait for data); HLS needs a playlist first.
   const playable = s.status === 'READY' || (s.status === 'BUFFERING' && s.plan.mode === 'direct');
   return {
@@ -165,7 +187,7 @@ function toDTO(s: LiveSession): StreamSessionDTO {
     downloadSpeed: ps.downloadSpeed,
     bufferedSeconds: s.durationSeconds && s.size ? Math.round((ps.contiguousBytes / s.size) * s.durationSeconds) : null,
     message: s.error ?? ps.message ?? null,
-    subtitles: subs.map((t) => ({ lang: t.lang, label: t.label, url: `${base}/subtitles/${encodeURIComponent(t.lang)}?token=${token}` })),
+    subtitles: subs.map((t) => ({ lang: t.lang, label: t.label, url: `${base}/subtitles/${encodeURIComponent(t.id ?? t.lang)}?token=${token}` })),
   };
 }
 
@@ -217,14 +239,38 @@ export async function readHlsFile(s: LiveSession, name: string): Promise<{ path:
   return existsSync(p) ? { path: p } : null;
 }
 
-export async function readSubtitle(s: LiveSession, lang: string): Promise<string | null> {
-  const subs = Array.isArray(s.source.subtitles) ? (s.source.subtitles as Array<{ lang: string; path: string }>) : [];
-  const track = subs.find((t) => t.lang === lang);
+const srtToVtt = (text: string) => 'WEBVTT\n\n' + text.replace(/\r/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+
+export async function readSubtitle(s: LiveSession, key: string): Promise<string | null> {
+  const subs = Array.isArray(s.source.subtitles) ? (s.source.subtitles as unknown as SubtitleTrack[]) : [];
+  const track = subs.find((t) => (t.id ?? t.lang) === key) ?? subs.find((t) => t.lang === key);
   if (!track) return null;
+  if (track.url) {
+    // Remote subtitles from an add-on: fetched through the SSRF guard, size-capped, never redirected to the browser.
+    const hosts = [...config.HTTP_SOURCE_ALLOWED_HOSTS, ...(track.hosts ?? s.source.allowedHosts ?? [])];
+    const { res } = await guardedRequest(track.url, { method: 'GET', signal: AbortSignal.timeout(10_000) }, hosts);
+    if (!res.ok) { await res.body?.cancel(); return null; }
+    const len = Number(res.headers.get('content-length') ?? 0);
+    if (len > 2 * 1024 * 1024) { await res.body?.cancel(); return null; }
+    const text = (await res.text()).slice(0, 2 * 1024 * 1024);
+    return text.trimStart().startsWith('WEBVTT') ? text : srtToVtt(text);
+  }
+  if (!track.path) return null;
   const file = await resolveInsideRoot(config.MEDIA_ROOT, track.path);
   const text = await readFile(file, 'utf8');
-  if (file.endsWith('.srt')) return 'WEBVTT\n\n' + text.replace(/\r/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+  if (file.endsWith('.srt')) return srtToVtt(text);
   return text;
+}
+
+/** Remote HLS: rewritten playlists and proxied segments. name is "index.m3u8", "r<n>.m3u8" or "r<n>". */
+export async function readRemoteHls(s: LiveSession, name: string, token: string, range?: string) {
+  if (!(s.provider instanceof HlsMediaProvider) || s.plan.mode !== 'hls') return null;
+  const suffix = `?token=${encodeURIComponent(token)}`;
+  if (name === 'index.m3u8') return { kind: 'playlist' as const, text: await s.provider.playlist(s.id, 'index', suffix) };
+  const m = /^r(\d{1,6})(\.m3u8)?$/.exec(name);
+  if (!m) return null;
+  if (m[2]) return { kind: 'playlist' as const, text: await s.provider.playlist(s.id, Number(m[1]), suffix) };
+  return { kind: 'segment' as const, ...(await s.provider.segment(s.id, Number(m[1]), range)) };
 }
 
 export function listLiveSessions() {

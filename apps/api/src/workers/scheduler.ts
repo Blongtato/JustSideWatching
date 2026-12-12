@@ -1,5 +1,7 @@
 import { prisma } from '@nexus/database';
 import { logger } from '../lib/logger.js';
+import { config } from '../lib/config.js';
+import { checkAllProviders } from '../services/addons/registry.js';
 import { startMetadataScheduler } from '../services/metadata/sync.js';
 import { cleanupStreams } from '../stream/manager.js';
 
@@ -18,10 +20,19 @@ export function startScheduler(): () => void {
   }, 60 * 60_000);
   cleanup.unref();
   prune.unref();
+  // Add-on provider health checks (also refreshes stored manifests). First run shortly after start-up.
+  const healthMs = config.PROVIDER_HEALTH_INTERVAL_MINUTES * 60_000;
+  const runHealth = () => checkAllProviders().catch((err) => logger.warn({ err }, 'Provider health checks failed'));
+  const firstHealth = healthMs ? setTimeout(runHealth, 15_000) : null;
+  const health = healthMs ? setInterval(runHealth, healthMs) : null;
+  firstHealth?.unref();
+  health?.unref();
   const stopMeta = startMetadataScheduler();
   return () => {
     clearInterval(cleanup);
     clearInterval(prune);
+    if (firstHealth) clearTimeout(firstHealth);
+    if (health) clearInterval(health);
     stopMeta();
   };
 }

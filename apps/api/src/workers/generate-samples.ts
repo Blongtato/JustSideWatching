@@ -83,6 +83,13 @@ export async function generateSamples(force = false) {
     console.log(`Generating ${TORRENT_FILE}`);
     ff([...source(2, 60), '-vf', overlay('Torrent Stream Sample'), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-pix_fmt', 'yuv420p', '-g', '48', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', torrentVideo]);
   }
+  // HLS rendition (VOD playlist + MPEG-TS segments) for the remote-HLS provider demo.
+  const hlsDir = path.join(dir, 'hls');
+  if (force || !existsSync(path.join(hlsDir, 'index.m3u8'))) {
+    console.log('Generating hls/index.m3u8');
+    await mkdir(hlsDir, { recursive: true });
+    ff(['-i', path.join(dir, CLIPS[2]), '-c', 'copy', '-f', 'hls', '-hls_time', '6', '-hls_playlist_type', 'vod', '-hls_segment_filename', path.join(hlsDir, 'seg_%03d.ts'), path.join(hlsDir, 'index.m3u8')]);
+  }
   for (const lang of ['en', 'es'] as const) {
     await writeFile(path.join(dir, 'subtitles', `sample.${lang}.vtt`), vtt(lang, 45));
   }

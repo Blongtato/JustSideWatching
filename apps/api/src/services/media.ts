@@ -1,3 +1,4 @@
+import { toSourceDTO } from './addons/streams.js';
 import { prisma, Prisma } from '@nexus/database';
 import type { CatalogQuery, EpisodeDTO, MediaDetail, MediaSummary, PlaybackSourceDTO, SeasonDTO, UserMediaState } from '@nexus/shared';
 import { notFound } from '../lib/errors.js';
@@ -76,12 +77,15 @@ export async function queryCatalog(q: CatalogQuery): Promise<{ items: MediaSumma
   return { items: rows.map(toMediaSummary), total };
 }
 
-export function toPlaybackSource(s: { id: string; provider: PlaybackSourceDTO['provider']; label: string; quality: string | null; license: string; episodeId: string | null; subtitles: Prisma.JsonValue }): PlaybackSourceDTO {
-  const subs = Array.isArray(s.subtitles) ? (s.subtitles as Array<{ lang: string; label: string }>) : [];
-  return { id: s.id, provider: s.provider, label: s.label, quality: s.quality, license: s.license, episodeId: s.episodeId, subtitles: subs.map((t) => ({ lang: t.lang, label: t.label })) };
+/** Sanitized view of a server-configured source (add-on sources are listed through /media/:id/sources). */
+export function toPlaybackSource(s: Prisma.MediaSourceGetPayload<{ select: typeof sourcePublicSelect }>): PlaybackSourceDTO {
+  return toSourceDTO(s, null);
 }
 
-export const sourcePublicSelect = { id: true, provider: true, label: true, quality: true, license: true, episodeId: true, subtitles: true } satisfies Prisma.MediaSourceSelect;
+export const sourcePublicSelect = {
+  id: true, provider: true, label: true, quality: true, license: true, episodeId: true, subtitles: true,
+  resolution: true, audioLanguages: true, subtitleLanguages: true, sizeBytes: true, characteristics: true, addonProviderId: true,
+} satisfies Prisma.MediaSourceSelect;
 
 export async function getUserMediaState(userId: string, mediaId: string): Promise<UserMediaState> {
   const [entry, fav, rating, progress, review] = await Promise.all([
@@ -109,11 +113,12 @@ export async function getMediaDetail(id: string, viewerId?: string): Promise<Med
       ...mediaSummaryInclude,
       externalIds: { select: { provider: true, externalId: true } },
       seasons: { orderBy: { number: 'asc' } },
-      sources: { where: { isEnabled: true, episodeId: null }, select: sourcePublicSelect, orderBy: { createdAt: 'asc' } },
+      sources: { where: { isEnabled: true, episodeId: null, addonProviderId: null }, select: sourcePublicSelect, orderBy: { createdAt: 'asc' } },
     },
   });
   if (!m) throw notFound('Title');
   const agg = await prisma.rating.aggregate({ where: { mediaId: id }, _avg: { score: true }, _count: true });
+  const streamProviders = await prisma.addonProvider.count({ where: { enabled: true, resources: { has: 'stream' } } });
   return {
     ...toMediaSummary(m),
     originalTitle: m.originalTitle,
@@ -128,6 +133,7 @@ export async function getMediaDetail(id: string, viewerId?: string): Promise<Med
     externalIds: m.externalIds,
     seasons: m.seasons.map(toSeasonDTO),
     sources: m.sources.map(toPlaybackSource),
+    canCheckProviders: streamProviders > 0 && m.status !== 'UPCOMING',
     memberRating: { average: agg._avg.score ? Math.round(agg._avg.score * 10) / 10 : null, count: agg._count },
     userState: viewerId ? await getUserMediaState(viewerId, id) : null,
   };
@@ -147,6 +153,8 @@ export async function getSeasonEpisodes(seasonId: string, viewerId?: string): Pr
     ? await prisma.watchProgress.findMany({ where: { userId: viewerId, episodeId: { in: season.episodes.map((e) => e.id) } } })
     : [];
   const byEp = new Map(progress.map((p) => [p.episodeId, p]));
+  const streamProviders = await prisma.addonProvider.count({ where: { enabled: true, resources: { has: 'stream' } } });
+  const now = Date.now();
   return {
     season: toSeasonDTO(season),
     episodes: season.episodes.map((e) => {
@@ -154,6 +162,7 @@ export async function getSeasonEpisodes(seasonId: string, viewerId?: string): Pr
       return {
         id: e.id, seasonNumber: season.number, number: e.number, title: e.title, synopsis: e.synopsis, thumbnailUrl: e.thumbnailUrl,
         runtimeMinutes: e.runtimeMinutes, airDate: iso(e.airDate), isSpecial: e.isSpecial, isPlayable: e._count.sources > 0,
+        canCheckProviders: e._count.sources === 0 && streamProviders > 0 && (!e.airDate || e.airDate.getTime() <= now),
         progress: p ? { positionSeconds: p.positionSeconds, durationSeconds: p.durationSeconds, completed: p.completed } : null,
       };
     }),
@@ -173,7 +182,7 @@ export async function orderedEpisodes(mediaId: string) {
 export async function getEpisodeContext(episodeId: string) {
   const ep = await prisma.episode.findUnique({
     where: { id: episodeId },
-    include: { season: true, sources: { where: { isEnabled: true }, select: sourcePublicSelect } },
+    include: { season: true, sources: { where: { isEnabled: true, addonProviderId: null }, select: sourcePublicSelect } },
   });
   if (!ep) throw notFound('Episode');
   const all = await orderedEpisodes(ep.mediaId);

@@ -11,9 +11,10 @@ import { useToast } from '@/components/ui/Toast';
 import { useDebounce } from '@/hooks/useDebounce';
 import { formatBytes, timeAgo, typeLabel } from '@/lib/format';
 import { api, mediaUrl } from '@/services/api';
+import { ProvidersAdmin } from './Providers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Tab = 'overview' | 'users' | 'media' | 'sources' | 'streams' | 'reports' | 'moderation';
+type Tab = 'overview' | 'users' | 'media' | 'providers' | 'sources' | 'streams' | 'reports' | 'moderation';
 
 function Card({ title, icon, children, action }: { title: string; icon?: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
@@ -347,10 +348,11 @@ export default function AdminPage() {
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2"><Shield className="size-7 text-accent" />Administration</h1>
         <p className="mt-1 text-muted">Manage users, catalog, playback sources, streaming sessions and moderation. API docs at <a href={mediaUrl('/api/docs')} className="text-accent hover:underline">/api/docs</a>.</p>
       </header>
-      <Tabs tabs={[{ value: 'overview', label: 'Overview' }, { value: 'users', label: 'Users' }, { value: 'media', label: 'Media & sync' }, { value: 'sources', label: 'Sources' }, { value: 'streams', label: 'Streams' }, { value: 'reports', label: 'Reports' }, { value: 'moderation', label: 'Moderation' }]} value={tab} onChange={setTab} />
+      <Tabs tabs={[{ value: 'overview', label: 'Overview' }, { value: 'users', label: 'Users' }, { value: 'media', label: 'Media & sync' }, { value: 'providers', label: 'Providers' }, { value: 'sources', label: 'Sources' }, { value: 'streams', label: 'Streams' }, { value: 'reports', label: 'Reports' }, { value: 'moderation', label: 'Moderation' }]} value={tab} onChange={setTab} />
       {tab === 'overview' && <Overview />}
       {tab === 'users' && <Users />}
       {tab === 'media' && <MediaAdmin />}
+      {tab === 'providers' && <ProvidersAdmin />}
       {tab === 'sources' && <Sources />}
       {tab === 'streams' && <Streams />}
       {tab === 'reports' && <Reports />}

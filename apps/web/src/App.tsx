@@ -9,6 +9,7 @@ import { LoginPage, RegisterPage } from './pages/Auth';
 const DiscoverPage = lazy(() => import('./pages/Discover'));
 const BrowsePage = lazy(() => import('./pages/Browse'));
 const SearchPage = lazy(() => import('./pages/Search'));
+const ExplorePage = lazy(() => import('./pages/Explore'));
 const MediaPage = lazy(() => import('./pages/MediaDetails'));
 const WatchPage = lazy(() => import('./pages/Watch'));
 const LibraryPage = lazy(() => import('./pages/Library'));
@@ -46,6 +47,7 @@ export function App() {
           <Route path="/tv" element={<BrowsePage kind="tv" />} />
           <Route path="/anime" element={<BrowsePage kind="anime" />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/explore" element={<ExplorePage />} />
           <Route path="/media/:id" element={<MediaPage />} />
           <Route path="/library" element={<Protected><LibraryPage /></Protected>} />
           <Route path="/watchlist" element={<Protected><WatchlistPage /></Protected>} />

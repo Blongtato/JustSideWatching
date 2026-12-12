@@ -56,6 +56,16 @@ const schema = z.object({
   HTTP_SOURCE_ALLOWED_HOSTS: list.default([]),
   HTTP_SOURCE_ALLOW_PRIVATE_HOSTS: list.default([]),
 
+  /** Add-on providers (Stremio protocol). Empty PROVIDER_ALLOWED_HOSTS = any public host an admin installs. */
+  PROVIDER_ALLOWED_HOSTS: list.default([]),
+  /** Add-on hosts allowed to resolve to private/loopback addresses (e.g. the bundled demo add-on). */
+  PROVIDER_ALLOW_PRIVATE_HOSTS: list.default([]),
+  PROVIDER_SECRET_KEY: z.string().min(16).optional(),
+  PROVIDER_MAX_RESPONSE_KB: z.coerce.number().int().min(64).max(20_480).default(2048),
+  PROVIDER_HEALTH_INTERVAL_MINUTES: z.coerce.number().int().min(0).default(30),
+  /** Base URL of the demo-media service (demo add-ons + CC0 files). In DEMO_MODE its host may be private. */
+  DEMO_HTTP_BASE_URL: z.string().url().default('http://localhost:8090'),
+
   TMDB_API_KEY: z.string().optional(),
   TMDB_READ_TOKEN: z.string().optional(),
   ANILIST_ENABLED: bool(false),
@@ -75,6 +85,13 @@ if (!parsed.success) {
 
 if (parsed.data.COOKIE_SAMESITE === 'none' && !parsed.data.COOKIE_SECURE) {
   throw new Error('COOKIE_SAMESITE=none requires COOKIE_SECURE=true (browsers reject insecure SameSite=None cookies)');
+}
+
+// In demo mode the bundled demo add-on host (usually localhost or the demo-media container) is
+// allowed to resolve to a private address, so the demo works without extra configuration.
+if (parsed.data.DEMO_MODE) {
+  const demoHost = new URL(parsed.data.DEMO_HTTP_BASE_URL).hostname;
+  if (!parsed.data.PROVIDER_ALLOW_PRIVATE_HOSTS.includes(demoHost)) parsed.data.PROVIDER_ALLOW_PRIVATE_HOSTS.push(demoHost);
 }
 
 export const config = parsed.data;

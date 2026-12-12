@@ -233,6 +233,11 @@ export async function healthReport(): Promise<HealthReport> {
   checks.torrent = { ok: true, detail: config.TORRENT_ENABLED ? 'enabled' : 'disabled' };
   const p = providerStatus();
   checks.metadata = { ok: true, detail: `TMDB ${p.TMDB ? 'configured' : 'not configured'}, AniList ${p.ANILIST ? 'enabled' : 'disabled'}` };
+  try {
+    const addons = await prisma.addonProvider.findMany({ where: { enabled: true }, select: { health: true } });
+    const down = addons.filter((a) => a.health === 'DOWN').length;
+    checks.providers = { ok: down === 0, detail: `${addons.length} enabled add-on provider(s)${down ? `, ${down} down` : ''}` };
+  } catch { /* reported by the database check */ }
   return { status: checks.database.ok ? 'ok' : 'degraded', uptimeSeconds: Math.round((Date.now() - startedAt) / 1000), version: config.APP_VERSION, checks };
 }
 

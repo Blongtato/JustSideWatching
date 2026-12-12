@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { UserRound } from 'lucide-react';
 import { useState } from 'react';
 import type { UserSummary } from '@nexus/shared';
+import type { AddonMetaPreviewDTO } from '@nexus/shared';
 import { CatalogResults } from '@/components/CatalogResults';
+import { ProviderGrid } from '@/components/ProviderResults';
 import { FilterPanel, useCatalogParams } from '@/components/Filters';
 import { SearchBox } from '@/components/SearchBox';
 import { UserCard } from '@/components/Social';
@@ -25,6 +27,20 @@ function PeopleResults({ q }: { q: string }) {
   );
 }
 
+/** Titles from add-on provider catalogs that are not yet in the local catalog. */
+function ProviderSearch({ q }: { q: string }) {
+  const r = useQuery({ queryKey: ['provider-search', q], queryFn: () => api.get<AddonMetaPreviewDTO[]>('/providers/search', { q }), enabled: q.length > 0, staleTime: 5 * 60_000 });
+  const extra = r.data?.filter((m) => !m.localId) ?? [];
+  if (r.isLoading) return <p className="text-sm text-muted">Searching providers…</p>;
+  if (!extra.length) return null;
+  return (
+    <section aria-labelledby="provider-results-h" className="space-y-4">
+      <h2 id="provider-results-h" className="text-lg font-semibold">More from providers <span className="text-sm font-normal text-muted">({extra.length})</span></h2>
+      <ProviderGrid items={extra} />
+    </section>
+  );
+}
+
 export default function SearchPage() {
   const ctl = useCatalogParams();
   const [tab, setTab] = useState<'titles' | 'people'>('titles');
@@ -41,6 +57,7 @@ export default function SearchPage() {
         <>
           <FilterPanel ctl={ctl} />
           {q || ctl.state.genre.length || ctl.state.type.length ? <CatalogResults query={ctl.query} /> : <EmptyState title="Start typing to search" description="Search by title, original title or alternative title — typos are fine." />}
+          {q && <ProviderSearch q={q} />}
         </>
       ) : q ? <PeopleResults q={q} /> : <EmptyState title="Search for people" description="Enter a name or username above." />}
     </div>

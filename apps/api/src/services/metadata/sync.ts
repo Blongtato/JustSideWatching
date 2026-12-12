@@ -22,9 +22,13 @@ function compatibleTypes(t: MediaType): MediaType[] {
  * 1) same provider id, 2) a shared cross-reference id (IMDB/MAL), 3) matching normalized title
  * (any title/alternative title) with release year within ±1 and a compatible type.
  */
+function primaryAndOtherIds(n: NormalizedMedia) {
+  return [...(n.provider && n.externalId ? [{ provider: n.provider, externalId: n.externalId }] : []), ...(n.otherIds ?? [])];
+}
+
 export async function findDuplicate(n: NormalizedMedia): Promise<string | null> {
-  const ids = [{ provider: n.provider, externalId: n.externalId }, ...(n.otherIds ?? [])];
-  const byId = await prisma.externalMediaId.findFirst({ where: { OR: ids.map((i) => ({ provider: i.provider, externalId: i.externalId })) } });
+  const ids = primaryAndOtherIds(n);
+  const byId = ids.length ? await prisma.externalMediaId.findFirst({ where: { OR: ids.map((i) => ({ provider: i.provider, externalId: i.externalId })) } }) : null;
   if (byId) return byId.mediaId;
   const year = n.releaseDate?.getUTCFullYear();
   const names = new Set([n.title, n.originalTitle, ...n.alternativeTitles].filter(Boolean).map((t) => normalizeTitle(t!)).filter(Boolean));
@@ -40,8 +44,8 @@ export async function findDuplicate(n: NormalizedMedia): Promise<string | null> 
   return null;
 }
 
-export async function upsertNormalized(n: NormalizedMedia): Promise<{ id: string; created: boolean; newEpisodes: number }> {
-  const dupId = await findDuplicate(n);
+export async function upsertNormalized(n: NormalizedMedia, opts: { existingId?: string | null } = {}): Promise<{ id: string; created: boolean; newEpisodes: number }> {
+  const dupId = opts.existingId ?? (await findDuplicate(n));
   const genreIds: number[] = [];
   for (const name of n.genres) {
     const slug = slugify(name);
@@ -54,7 +58,7 @@ export async function upsertNormalized(n: NormalizedMedia): Promise<{ id: string
   let created = false;
   if (dupId) {
     const existing = await prisma.media.findUniqueOrThrow({ where: { id: dupId } });
-    const sameProvider = await prisma.externalMediaId.findFirst({ where: { mediaId: dupId, provider: n.provider } });
+    const sameProvider = n.provider ? await prisma.externalMediaId.findFirst({ where: { mediaId: dupId, provider: n.provider } }) : null;
     const alt = [...new Set([...existing.alternativeTitles, ...n.alternativeTitles, ...(n.title !== existing.title ? [n.title] : [])])].filter((t) => t !== existing.title).slice(0, 30);
     // Fill gaps from the new provider; refresh volatile fields only from the provider that owns the record.
     const data: Prisma.MediaUpdateInput = {
@@ -87,7 +91,7 @@ export async function upsertNormalized(n: NormalizedMedia): Promise<{ id: string
     mediaId = m.id;
     created = true;
   }
-  for (const ref of [{ provider: n.provider, externalId: n.externalId }, ...(n.otherIds ?? [])]) {
+  for (const ref of primaryAndOtherIds(n)) {
     await prisma.externalMediaId.upsert({ where: { provider_externalId: ref }, create: { ...ref, mediaId }, update: {} });
   }
   if (genreIds.length) await prisma.mediaGenre.createMany({ data: genreIds.map((genreId) => ({ mediaId, genreId })), skipDuplicates: true });

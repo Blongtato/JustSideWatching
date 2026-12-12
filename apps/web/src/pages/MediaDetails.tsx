@@ -7,6 +7,7 @@ import { AddToListButton } from '@/components/AddToList';
 import { Poster } from '@/components/MediaCard';
 import { MediaRow } from '@/components/MediaRow';
 import { ReviewCard, ReviewForm } from '@/components/Social';
+import { SourceList, useSources } from '@/components/Sources';
 import { Button } from '@/components/ui/Button';
 import { Badge, EmptyState, ErrorState, Skeleton, Spinner } from '@/components/ui/Feedback';
 import { Avatar, Pagination, RatingBadge, RatingInput } from '@/components/ui/Misc';
@@ -16,16 +17,15 @@ import { cn } from '@/lib/cn';
 import { formatRuntime, isSeries, languageName, typeLabel } from '@/lib/format';
 import { api, mediaUrl } from '@/services/api';
 
-const PROVIDER_LABEL = { LOCAL: 'Local library', HTTP: 'Remote HTTP', TORRENT: 'Torrent' } as const;
-
 function EpisodeCard({ ep, mediaId }: { ep: EpisodeDTO; mediaId: string }) {
   const pct = ep.progress && ep.progress.durationSeconds ? ep.progress.positionSeconds / ep.progress.durationSeconds : 0;
   const aired = !ep.airDate || new Date(ep.airDate) <= new Date();
+  const openable = ep.isPlayable || ep.canCheckProviders;
   const inner = (
-    <div className={cn('group flex gap-4 rounded-xl border border-line bg-surface p-3 transition-colors', ep.isPlayable && 'hover:border-accent/50')}>
+    <div className={cn('group flex gap-4 rounded-xl border border-line bg-surface p-3 transition-colors', openable && 'hover:border-accent/50')}>
       <div className="relative w-36 md:w-44 shrink-0 aspect-video overflow-hidden rounded-lg bg-elevated">
         {ep.thumbnailUrl && <img src={mediaUrl(ep.thumbnailUrl)} alt="" loading="lazy" className="h-full w-full object-cover" />}
-        {ep.isPlayable && <div className="absolute inset-0 grid place-items-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity"><PlayCircle className="size-9" /></div>}
+        {openable && <div className="absolute inset-0 grid place-items-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity"><PlayCircle className="size-9" /></div>}
         {pct > 0 && <div className="absolute inset-x-0 bottom-0 h-1 bg-black/60"><div className="h-full bg-accent" style={{ width: `${Math.min(100, pct * 100)}%` }} /></div>}
       </div>
       <div className="min-w-0 flex-1 py-0.5">
@@ -36,13 +36,13 @@ function EpisodeCard({ ep, mediaId }: { ep: EpisodeDTO; mediaId: string }) {
         <p className="mt-1 text-xs text-muted flex flex-wrap gap-x-3">
           {ep.runtimeMinutes && <span>{ep.runtimeMinutes}m</span>}
           {ep.airDate && <span>{aired ? '' : 'Airs '}{new Date(ep.airDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
-          <span className={ep.isPlayable ? 'text-success' : ''}>{ep.isPlayable ? 'Available' : aired ? 'Not available to stream' : 'Upcoming'}</span>
+          <span className={ep.isPlayable ? 'text-success' : ep.canCheckProviders ? 'text-accent' : ''}>{ep.isPlayable ? 'Available' : ep.canCheckProviders ? 'Check providers' : aired ? 'No authorized source' : 'Upcoming'}</span>
         </p>
         <p className="mt-1.5 text-xs text-fg/70 line-clamp-2">{ep.synopsis}</p>
       </div>
     </div>
   );
-  return ep.isPlayable ? <Link to={`/watch/${mediaId}/${ep.id}`} aria-label={`Play episode ${ep.number}: ${ep.title}`}>{inner}</Link> : inner;
+  return openable ? <Link to={`/watch/${mediaId}/${ep.id}`} aria-label={`Play episode ${ep.number}: ${ep.title}`}>{inner}</Link> : inner;
 }
 
 function Seasons({ media }: { media: MediaDetail }) {
@@ -93,6 +93,7 @@ export default function MediaDetailsPage() {
   const similar = useQuery({ queryKey: ['similar', id], queryFn: () => api.get<MediaSummary[]>(`/media/${id}/similar`) });
   const friends = useQuery({ queryKey: ['friends-watched', id, user?.id], queryFn: () => api.get<Array<{ user: UserSummary; status: LibraryStatus; rating: number | null }>>(`/media/${id}/friends`), enabled: !!user });
   const actions = useMediaActions(id);
+  const movieSources = useSources(id, null, !!q.data && !isSeries(q.data.type) && (q.data.canCheckProviders || q.data.isPlayable));
   if (q.isLoading) return <div><Skeleton className="h-[50vh] rounded-none" /><div className="p-8 space-y-3"><Skeleton className="h-8 w-1/3" /><Skeleton className="h-4 w-2/3" /></div></div>;
   if (q.error || !q.data) return <div className="p-8"><ErrorState error={q.error} onRetry={() => q.refetch()} /></div>;
   const m = q.data;
@@ -100,6 +101,8 @@ export default function MediaDetailsPage() {
   const series = isSeries(m.type);
   const resumeHref = st?.progress?.episodeId ? `/watch/${m.id}/${st.progress.episodeId}` : `/watch/${m.id}`;
   const hasProgress = !!st?.progress && !st.progress.completed && st.progress.positionSeconds > 5;
+  const checking = !series && movieSources.isLoading && (m.canCheckProviders || m.isPlayable);
+  const playable = series ? m.isPlayable || m.canCheckProviders : (movieSources.data?.sources.length ?? 0) > 0 || (m.isPlayable && movieSources.isError);
 
   return (
     <div>
@@ -128,12 +131,14 @@ export default function MediaDetailsPage() {
             <div className="mt-3 flex flex-wrap gap-2">{m.genreList.map((g) => <Link key={g.slug} to={`/discover?genre=${g.slug}`} className="rounded-full border border-fg/20 px-3 py-0.5 text-xs hover:border-accent">{g.name}</Link>)}</div>
             <p className="mt-4 text-fg/85 leading-relaxed max-w-2xl">{m.synopsis}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              {m.isPlayable ? (
+              {checking ? (
+                <span className="flex items-center gap-2 rounded-lg border border-line bg-black/40 px-4 py-3 text-sm text-muted"><Spinner className="py-0" label="Checking providers" />Checking providers…</span>
+              ) : playable ? (
                 <Button size="lg" variant="light" icon={<Play className="size-5 fill-current" />} onClick={() => navigate(hasProgress ? resumeHref : series ? `/watch/${m.id}` : `/watch/${m.id}`)}>
                   {hasProgress ? 'Resume' : series ? 'Watch' : 'Watch now'}
                 </Button>
               ) : (
-                <span className="flex items-center gap-2 rounded-lg border border-line bg-black/40 px-4 py-3 text-sm text-muted"><Lock className="size-4" />{m.status === 'UPCOMING' ? 'Not released yet' : 'No playable source configured'}</span>
+                <span className="flex items-center gap-2 rounded-lg border border-line bg-black/40 px-4 py-3 text-sm text-muted"><Lock className="size-4" />{m.status === 'UPCOMING' ? 'Not released yet' : 'No authorized source'}</span>
               )}
               <Button size="lg" variant="secondary" icon={st?.onWatchlist ? <BookmarkCheck className="size-5 text-accent" /> : <Bookmark className="size-5" />} onClick={() => actions.toggleWatchlist(!st?.onWatchlist)} aria-pressed={!!st?.onWatchlist}>
                 {st?.onWatchlist ? 'On watchlist' : 'Add to Watchlist'}
@@ -182,16 +187,10 @@ export default function MediaDetailsPage() {
         <aside className="space-y-8">
           <section className="rounded-xl border border-line bg-surface p-4">
             <h2 className="font-semibold mb-3">Playback sources</h2>
-            {m.sources.length === 0 && !series ? <p className="text-sm text-muted">No authorized source is configured for this title. It’s in the catalog for tracking and reviews.</p> : series && m.sources.length === 0 ? <p className="text-sm text-muted">Availability is listed per episode.</p> : (
-              <ul className="space-y-2">
-                {m.sources.map((s) => (
-                  <li key={s.id} className="rounded-lg bg-elevated px-3 py-2">
-                    <p className="text-sm font-medium flex items-center gap-2">{s.label}{s.quality && <Badge>{s.quality}</Badge>}</p>
-                    <p className="text-xs text-muted">{PROVIDER_LABEL[s.provider]} · {s.license}</p>
-                    {s.subtitles.length > 0 && <p className="text-xs text-muted">Subtitles: {s.subtitles.map((t) => t.label).join(', ')}</p>}
-                  </li>
-                ))}
-              </ul>
+            {series ? (
+              <p className="text-sm text-muted">{m.canCheckProviders ? 'Availability is listed per episode. Episodes without a known source are checked against the enabled providers when you open them.' : 'Availability is listed per episode.'}</p>
+            ) : (
+              <SourceList mediaId={m.id} playHref={(s) => `/watch/${m.id}?source=${s.id}`} />
             )}
           </section>
           <section className="rounded-xl border border-line bg-surface p-4 text-sm space-y-2">

@@ -1,6 +1,6 @@
 import type {
   ActivityType, LibraryStatus, ListVisibility, MediaType, NotificationType, ReleaseStatus, ReportStatus,
-  ReportTarget, SourceProvider, StreamStatus, Visibility,
+  ReportTarget, SourceProvider, StreamStatus, Visibility, AddonHealth,
 } from './constants.js';
 
 export interface ApiSuccess<T> { data: T; meta?: PaginationMeta }
@@ -68,6 +68,8 @@ export interface EpisodeDTO {
   airDate: string | null;
   isSpecial: boolean;
   isPlayable: boolean;
+  /** Aired, no known source yet, but enabled add-on providers may have one (resolved on the watch page). */
+  canCheckProviders: boolean;
   progress?: { positionSeconds: number; durationSeconds: number; completed: boolean } | null;
 }
 
@@ -90,6 +92,41 @@ export interface PlaybackSourceDTO {
   license: string;
   episodeId: string | null;
   subtitles: Array<{ lang: string; label: string }>;
+  /** Characteristics shown before playback. Null/empty when unknown. */
+  resolution: string | null;
+  audioLanguages: string[];
+  subtitleLanguages: string[];
+  sizeBytes: number | null;
+  /** e.g. "sub", "dub", "dual-audio" */
+  variant: string | null;
+  codec: string | null;
+  hdr: boolean;
+  seeders: number | null;
+  /** Name of the add-on provider that supplied this source, or null for server-configured sources. */
+  providerName: string | null;
+  /** Other providers that returned the identical source (deduplicated). */
+  alsoFrom: string[];
+  /** Human-readable availability, e.g. "Ready", "Peer-to-peer", "Remote server". */
+  availability: string;
+}
+
+/** Outcome of asking one add-on for sources. */
+export interface ProviderResolutionDTO {
+  providerId: string;
+  name: string;
+  status: 'ok' | 'empty' | 'error' | 'timeout' | 'skipped' | 'unsupported';
+  sources: number;
+  skipped: number;
+  latencyMs: number | null;
+  message: string | null;
+}
+
+export interface SourceResolutionDTO {
+  sources: PlaybackSourceDTO[];
+  providers: ProviderResolutionDTO[];
+  /** True when at least one enabled provider can supply streams. */
+  providersConfigured: boolean;
+  resolvedAt: string;
 }
 
 export interface MediaDetail extends MediaSummary {
@@ -105,6 +142,8 @@ export interface MediaDetail extends MediaSummary {
   externalIds: Array<{ provider: string; externalId: string }>;
   seasons: SeasonDTO[];
   sources: PlaybackSourceDTO[];
+  /** True when enabled add-on providers may supply streams for this title (resolved via /media/:id/sources). */
+  canCheckProviders: boolean;
   /** Average of ratings given by Nexus members (1–10). */
   memberRating: { average: number | null; count: number };
   userState?: UserMediaState | null;
@@ -273,4 +312,106 @@ export interface HealthReport {
   uptimeSeconds: number;
   version: string;
   checks: Record<string, { ok: boolean; detail?: string }>;
+}
+
+// ─────────────── Add-on providers ───────────────
+
+export interface AddonPermissions {
+  catalog: boolean;
+  meta: boolean;
+  stream: boolean;
+  subtitles: boolean;
+  streamKinds: Array<'HTTP' | 'HLS' | 'TORRENT'>;
+  /** Hosts that HTTP/HLS/subtitle URLs returned by this add-on may point at (supports *.example.org). */
+  streamHosts: string[];
+  /** Only administrators see sources from this provider (for testing a new provider). */
+  adminOnly: boolean;
+}
+
+export interface AddonSettings {
+  timeoutMs: number;
+  cacheMinutes: number;
+  streamCacheMinutes: number;
+  disabledCatalogs: string[];
+}
+
+export interface AddonCatalogDTO {
+  providerId: string;
+  providerName: string;
+  type: string;
+  id: string;
+  name: string;
+  searchable: boolean;
+  /** Required extras cannot be browsed without a value (e.g. search-only catalogs). */
+  requiresExtra: boolean;
+  genres: string[];
+}
+
+export interface AddonProviderDTO {
+  id: string;
+  addonId: string;
+  name: string;
+  description: string;
+  version: string;
+  manifestUrl: string;
+  logoUrl: string | null;
+  types: string[];
+  resources: string[];
+  idPrefixes: string[];
+  catalogs: Array<{ type: string; id: string; name: string; enabled: boolean }>;
+  enabled: boolean;
+  priority: number;
+  settings: AddonSettings;
+  permissions: AddonPermissions;
+  license: string;
+  isDemo: boolean;
+  /** Credential values are never returned; only which keys are set. */
+  credentials: { pathConfig: boolean; headerNames: string[] };
+  flags: { p2p: boolean; adult: boolean; configurable: boolean; configurationRequired: boolean };
+  health: AddonHealth;
+  lastCheckedAt: string | null;
+  lastLatencyMs: number | null;
+  lastError: string | null;
+  failureCount: number;
+  sourceCount: number;
+  createdAt: string;
+}
+
+export interface AddonManifestPreviewDTO {
+  manifestUrl: string;
+  addonId: string;
+  name: string;
+  description: string;
+  version: string;
+  logoUrl: string | null;
+  types: string[];
+  resources: string[];
+  idPrefixes: string[];
+  catalogs: Array<{ type: string; id: string; name: string }>;
+  flags: AddonProviderDTO['flags'];
+  warnings: string[];
+  alreadyInstalled: boolean;
+}
+
+/** A catalog entry from an add-on. localId is set once the title exists in the local catalog. */
+export interface AddonMetaPreviewDTO {
+  providerId: string;
+  providerName: string;
+  stremioId: string;
+  type: string;
+  name: string;
+  poster: string | null;
+  releaseInfo: string | null;
+  description: string | null;
+  genres: string[];
+  localId: string | null;
+}
+
+export interface AddonTestResultDTO {
+  ok: boolean;
+  health: AddonHealth;
+  latencyMs: number | null;
+  message: string | null;
+  manifestVersion: string | null;
+  checks: Array<{ name: string; ok: boolean; detail: string }>;
 }

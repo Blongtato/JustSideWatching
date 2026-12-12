@@ -1,4 +1,4 @@
-import { Clapperboard, Compass, Eye, Film, Home, Library, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings, Shield, Sparkles, Tv, User, Users } from 'lucide-react';
+import { Clapperboard, Compass, Eye, Film, Home, Library, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Plug, Search, Settings, Shield, Sparkles, Tv, User, Users } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -16,6 +16,7 @@ const NAV = [
   { to: '/movies', label: 'Movies', icon: Film },
   { to: '/tv', label: 'TV Shows', icon: Tv },
   { to: '/anime', label: 'Anime', icon: Sparkles },
+  { to: '/explore', label: 'Explore providers', icon: Plug },
   { to: '/library', label: 'My Library', icon: Library },
   { to: '/social', label: 'Social', icon: Users },
   { to: '/settings', label: 'Settings', icon: Settings },

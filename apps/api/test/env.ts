@@ -20,5 +20,8 @@ export const testEnv: Record<string, string> = {
       STREAM_IDLE_TIMEOUT_MINUTES: '1',
       BACKGROUND_JOBS_ENABLED: 'false',
       DEMO_HTTP_BASE_URL: 'http://127.0.0.1:18090',
+      PROVIDER_ALLOW_PRIVATE_HOSTS: '127.0.0.1',
+      PROVIDER_SECRET_KEY: 'test-provider-secret-0123456789',
+      PROVIDER_HEALTH_INTERVAL_MINUTES: '0',
       LOG_LEVEL: 'silent',
     };

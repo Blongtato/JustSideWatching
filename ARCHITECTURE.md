@@ -87,6 +87,24 @@ GET /stream/:id/status              → real provider stats (peers, speed, conti
 3. Register it in `providers` in `apps/api/src/stream/manager.ts`.
 4. Put all policy decisions in `validateAuthorization`. The manager calls it both when an admin creates the source and at every playback start.
 
+## Add-on providers
+
+Add-ons that speak the Stremio add-on protocol plug in *above* the playback providers:
+
+```
+Admin → AddonProvider (manifest, permissions, encrypted credentials, health, priority)
+             │  catalog / meta / stream / subtitles  (services/addons/*, SSRF-guarded, cached)
+             ▼
+Explore & search ──import on demand──► Media / Season / Episode + ExternalMediaId / AddonMediaLink
+Details & player ──/media/:id/sources──► resolution: classify → de-duplicate → MediaSource rows
+             ▼
+stream manager: authorizeAddonSource() → HTTP / HLS / TORRENT MediaSourceProvider → player
+```
+
+Add-on sources are ordinary `MediaSource` rows (with `addonProviderId`, `sourceKey`, `scopeKey` and
+characteristics columns), so quotas, progress, history and cleanup are shared with server-configured
+sources. Details are in [documentation/PROVIDERS.md](documentation/PROVIDERS.md).
+
 ## Progress, history and completion
 
 `PUT /progress` (sent every 10 seconds, on pause, on page hide and when leaving the player, using `fetch(…, { keepalive: true })`):

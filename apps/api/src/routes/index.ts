@@ -1,4 +1,5 @@
 import express, { Router } from 'express';
+import * as addons from '../controllers/addons.js';
 import * as admin from '../controllers/admin.js';
 import * as catalog from '../controllers/catalog.js';
 import * as library from '../controllers/library.js';
@@ -21,6 +22,7 @@ media.get('/home', catalog.home);
 media.get('/genres', catalog.genres);
 media.get('/languages', catalog.languages);
 media.get('/:id', catalog.detail);
+media.get('/:id/sources', addons.sources);
 media.get('/:id/similar', catalog.similar);
 media.get('/:id/friends', catalog.friends);
 media.get('/:id/reviews', catalog.reviews);
@@ -32,6 +34,14 @@ api.get('/search', catalog.search);
 api.get('/search/suggest', catalog.suggest);
 api.get('/seasons/:id/episodes', catalog.season);
 api.get('/episodes/:id', catalog.episode);
+
+// Add-on providers (Stremio add-on protocol): catalog discovery and on-demand import
+const providerRoutes = Router();
+providerRoutes.get('/catalogs', addons.catalogs);
+providerRoutes.get('/catalogs/:providerId', addons.browse);
+providerRoutes.get('/search', addons.search);
+providerRoutes.post('/import', requireAuth, writeLimiter, addons.importTitle);
+api.use('/providers', providerRoutes);
 
 // Playback
 api.get('/sources', stream.listSources);
@@ -150,6 +160,13 @@ adm.post('/sources', admin.createSource);
 adm.patch('/sources/:id', admin.updateSource);
 adm.delete('/sources/:id', admin.deleteSource);
 adm.post('/sources/:id/validate', admin.validateSource);
+adm.get('/providers', addons.list);
+adm.post('/providers/preview', addons.preview);
+adm.post('/providers', addons.install);
+adm.put('/providers/order', addons.reorder);
+adm.patch('/providers/:id', addons.update);
+adm.delete('/providers/:id', addons.remove);
+adm.post('/providers/:id/test', addons.test);
 adm.get('/streams', admin.streams);
 adm.delete('/streams/:id', admin.stopStream);
 adm.get('/storage', admin.storage);

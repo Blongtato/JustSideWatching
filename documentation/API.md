@@ -33,7 +33,12 @@ Base path: `/api/v1`. Interactive docs: **`/api/docs`** (Swagger UI). Machine-re
 | | `GET /search/suggest?q=` | optional | Typeahead suggestions |
 | **seasons** | `GET /seasons/:id/episodes` | optional | Episodes with availability and your progress |
 | **episodes** | `GET /episodes/:id` | optional | Episode, sources, previous/next |
-| **sources** | `GET /sources?mediaId=&episodeId=` | – | Sanitized playback sources |
+| **sources** | `GET /sources?mediaId=&episodeId=` | – | Sanitized server-configured playback sources |
+| | `GET /media/:id/sources?episodeId=&refresh=1` | optional | Resolve sources from server sources and every enabled add-on provider. Returns `{ sources, providers, providersConfigured }`; each source has resolution, languages, variant, size, availability, provider and `alsoFrom` (`refresh` requires sign-in) |
+| **providers** | `GET /providers/catalogs` | – | Catalogs of enabled add-on providers |
+| | `GET /providers/catalogs/:providerId?type=&catalogId=&search=&genre=&skip=` | – | Browse one catalog (titles include `localId` once imported) |
+| | `GET /providers/search?q=` | – | Search all searchable provider catalogs |
+| | `POST /providers/import` | user | `{ providerId, type, stremioId }`: import on demand and map IDs, returns `{ mediaId }` |
 | **stream** | `POST /stream` | user | `{ sourceId }`: start a session; returns `playbackUrl`, `mode` and status |
 | | `GET /stream/:id/status` | user | Live status: `status`, `progress`, `peers`, `downloadSpeed`, `bufferedSeconds`, `message` |
 | | `DELETE /stream/:id` | user | Stop the session |
@@ -74,6 +79,7 @@ Base path: `/api/v1`. Interactive docs: **`/api/docs`** (Swagger UI). Machine-re
 | | `GET /admin/users`, `PATCH /admin/users/:id` | admin | Disable or enable accounts, change roles |
 | | `GET /admin/media`, `PATCH/DELETE /admin/media/:id` | admin | Manage media records |
 | | `POST /admin/sync`, `GET /admin/sync` | admin | Metadata sync jobs (`TMDB\|ANILIST`, `trending\|search\|item`) |
+| | `GET /admin/providers`, `POST /admin/providers/preview`, `POST /admin/providers`, `PUT /admin/providers/order`, `PATCH/DELETE /admin/providers/:id`, `POST /admin/providers/:id/test` | admin | Add-on providers: preview a manifest, install (needs `license` + `acknowledgeAuthorization`), configure permissions, settings and write-only credentials, order, health test. See [PROVIDERS.md](PROVIDERS.md) |
 | | `GET /admin/sources`, `GET /admin/sources/search`, `POST /admin/sources`, `PATCH/DELETE /admin/sources/:id`, `POST /admin/sources/:id/validate` | admin | Approved sources |
 | | `GET /admin/streams`, `DELETE /admin/streams/:id` | admin | Live sessions |
 | | `GET /admin/storage`, `POST /admin/storage/cleanup` | admin | Cache usage and cleanup |

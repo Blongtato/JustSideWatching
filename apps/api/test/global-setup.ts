@@ -27,6 +27,11 @@ export default async function setup() {
     spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', clip, '-c', 'copy', path.join(demo, 'nexus-sample-remux.mkv')]);
   }
   copyFileSync(path.join(demo, 'nexus-sample-remux.mkv'), path.join(demo, 'nexus-sample-transcode.avi'));
+  mkdirSync(path.join(demo, 'hls'), { recursive: true });
+  if (!existsSync(path.join(demo, 'hls', 'index.m3u8'))) {
+    spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', clip, '-c', 'copy', '-f', 'hls', '-hls_time', '2', '-hls_playlist_type', 'vod',
+      '-hls_segment_filename', path.join(demo, 'hls', 'seg_%03d.ts'), path.join(demo, 'hls', 'index.m3u8')]);
+  }
   writeFileSync(path.join(demo, 'subtitles', 'sample.en.vtt'), 'WEBVTT\n\n1\n00:00:00.500 --> 00:00:03.000\nHello from the test suite\n');
   writeFileSync(path.join(demo, 'subtitles', 'sample.es.vtt'), 'WEBVTT\n\n1\n00:00:00.500 --> 00:00:03.000\nHola\n');
   writeFileSync(path.join(media, 'outside-secret.txt'), 'not a video');

@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Gauge, Keyboard, L
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PROGRESS_SAVE_INTERVAL_MS, type EpisodeDTO, type MediaDetail, type PlaybackSourceDTO, type SeasonDTO, type StreamSessionDTO } from '@nexus/shared';
+import { NoAuthorizedSource, ProviderDiagnostics, sourceSummary, useSources } from '@/components/Sources';
 import { VideoPlayer, type PlayerHandle } from '@/components/VideoPlayer';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -64,14 +65,16 @@ export default function WatchPage() {
       if (resume) return navigate(`/watch/${id}/${resume}`, { replace: true });
       for (const s of [...media.data.seasons].sort((a: SeasonDTO, b: SeasonDTO) => (a.number || 999) - (b.number || 999))) {
         const r = await api.get<{ episodes: EpisodeDTO[] }>(`/seasons/${s.id}/episodes`);
-        const ep = r.episodes.find((e) => e.isPlayable);
+        const ep = r.episodes.find((e) => e.isPlayable) ?? r.episodes.find((e) => e.canCheckProviders);
         if (ep) return navigate(`/watch/${id}/${ep.id}`, { replace: true });
       }
       setError('No episodes of this series are available to stream yet.');
     })().catch((e) => setError((e as Error).message));
   }, [media.data, series, episodeId, id, navigate]);
 
-  const sources = useMemo(() => (episodeId ? ctx.data?.sources : media.data?.sources) ?? [], [episodeId, ctx.data, media.data]);
+  // Server-configured and add-on sources, resolved together (characteristics, de-duplicated, best first).
+  const resolution = useSources(id, episodeId ?? null, !!media.data && (!series || !!episodeId));
+  const sources = useMemo(() => resolution.data?.sources ?? [], [resolution.data]);
   const sourceId = params.get('source') && sources.some((s) => s.id === params.get('source')) ? params.get('source')! : sources[0]?.id;
   const source = sources.find((s) => s.id === sourceId);
 
@@ -220,7 +223,7 @@ export default function WatchPage() {
         {sources.length > 1 && (
           <label className="flex items-center gap-2 text-xs"><Gauge className="size-4" /><span className="sr-only">Quality / source</span>
             <select value={sourceId} onChange={(e) => { void persist(); setParams((p) => { p.set('source', e.target.value); p.set('t', String(Math.floor(latest.current.pos))); return p; }, { replace: true }); }} className="h-8 py-0 text-xs bg-black/60">
-              {sources.map((s) => <option key={s.id} value={s.id}>{s.label}{s.quality ? ` · ${s.quality}` : ''}</option>)}
+              {sources.map((s) => <option key={s.id} value={s.id}>{sourceSummary(s) || s.label}</option>)}
             </select>
           </label>
         )}
@@ -232,7 +235,7 @@ export default function WatchPage() {
       {/* Streaming status (real values reported by the server) */}
       {showStats && session && !error && (
         <div className="absolute right-4 top-16 z-20 rounded-lg bg-black/70 px-3 py-2 text-xs text-fg/85 backdrop-blur space-y-0.5" aria-live="polite">
-          <p className="font-semibold">{session.provider === 'TORRENT' ? 'Torrent stream' : 'HLS stream'} · {session.status.toLowerCase()}</p>
+          <p className="font-semibold">{session.provider === 'TORRENT' ? 'Torrent stream' : session.provider === 'HLS' ? 'Remote HLS stream' : 'HLS stream'} · {session.status.toLowerCase()}</p>
           {session.provider === 'TORRENT' && <p className="flex items-center gap-1.5"><Users className="size-3" />{session.peers} peers · {formatBytes(session.downloadSpeed)}/s · {Math.round(session.progress * 100)}% downloaded</p>}
           {session.bufferedSeconds !== null && <p>{Math.round(session.bufferedSeconds)}s available</p>}
         </div>
@@ -243,19 +246,30 @@ export default function WatchPage() {
         <div className="absolute inset-0 z-10 grid place-items-center pointer-events-none">
           <div className="flex flex-col items-center gap-3 text-center">
             <Loader2 className="size-10 animate-spin text-accent" />
-            <p className="text-sm text-fg/80">{!session ? (sources.length || media.isLoading || ctx.isLoading ? 'Starting stream…' : '') : session.message ?? (session.status === 'BUFFERING' ? 'Buffering…' : 'Loading…')}</p>
+            <p className="text-sm text-fg/80">{!session ? (resolution.isLoading ? 'Checking providers…' : sources.length || media.isLoading || ctx.isLoading ? 'Starting stream…' : '') : session.message ?? (session.status === 'BUFFERING' ? 'Buffering…' : 'Loading…')}</p>
           </div>
         </div>
       )}
 
       {/* No source */}
-      {m && !media.isLoading && (!episodeId || ctx.data) && sources.length === 0 && !(series && !episodeId) && (
+      {m && resolution.data && sources.length === 0 && !(series && !episodeId) && (
+        <div className="absolute inset-0 z-30 grid place-items-center px-6 text-center">
+          <div className="max-w-md text-left">
+            <AlertTriangle className="mx-auto size-10 text-warning" />
+            <h2 className="mt-3 text-center text-xl font-semibold">Not available to stream</h2>
+            <div className="mt-4"><NoAuthorizedSource data={resolution.data} what={episodeId ? 'episode' : 'title'} /></div>
+            <ProviderDiagnostics data={resolution.data} />
+            <div className="mt-5 text-center"><ButtonLink to={`/media/${id}`} variant="secondary">Back to details</ButtonLink></div>
+          </div>
+        </div>
+      )}
+      {resolution.isError && (
         <div className="absolute inset-0 z-30 grid place-items-center px-6 text-center">
           <div>
-            <AlertTriangle className="mx-auto size-10 text-warning" />
-            <h2 className="mt-3 text-xl font-semibold">Not available to stream</h2>
-            <p className="mt-1 text-sm text-muted">No authorized playback source is configured for this {episodeId ? 'episode' : 'title'}.</p>
-            <ButtonLink to={`/media/${id}`} className="mt-5" variant="secondary">Back to details</ButtonLink>
+            <AlertTriangle className="mx-auto size-10 text-danger" />
+            <h2 className="mt-3 text-xl font-semibold">Could not check sources</h2>
+            <p className="mt-1 text-sm text-muted">{(resolution.error as Error).message}</p>
+            <Button className="mt-5" onClick={() => resolution.refetch()}>Try again</Button>
           </div>
         </div>
       )}
@@ -267,7 +281,8 @@ export default function WatchPage() {
             <AlertTriangle className="mx-auto size-10 text-danger" />
             <h2 className="mt-3 text-xl font-semibold">Playback problem</h2>
             <p className="mt-2 text-sm text-fg/80">{error}</p>
-            {source && <p className="mt-1 text-xs text-muted">Source: {source.label} ({source.provider.toLowerCase()})</p>}
+            {source && <p className="mt-1 text-xs text-muted">Source: {source.label}{source.providerName ? ` via ${source.providerName}` : ''} ({source.provider.toLowerCase()})</p>}
+            {sources.length > 1 && <p className="mt-1 text-xs text-muted">Other sources are available from the picker at the top.</p>}
             <div className="mt-5 flex justify-center gap-3">
               {sourceId && <Button onClick={() => { setError(null); start.mutate(sourceId); }}>Try again</Button>}
               <ButtonLink to={`/media/${id}`} variant="secondary">Back to details</ButtonLink>

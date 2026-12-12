@@ -8,6 +8,7 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { prisma } from '../src/index.js';
+import { DEMO_ADDON_LICENSE, demoAddonManifest } from '@nexus/shared';
 import { EPISODE_TITLES, GENRES, TITLES, type DemoTitle } from './catalog.js';
 
 const DEMO_PASSWORD = 'NexusDemo123';
@@ -309,11 +310,55 @@ async function seedSocial(cat: Catalog, users: Map<string, string>) {
   await prisma.report.create({ data: { reporterId: U('jordan'), targetType: 'REVIEW', targetId: reviewIds.get('sam:iron-lotus-the-movie')!, reason: 'Spoilers', details: 'Demo report: mentions the series finale without a spoiler tag.' } });
 }
 
+/**
+ * Registers the bundled CC0 demo add-ons (served by the demo-media service) as approved providers.
+ * Their stream hosts are limited to the demo media server.
+ */
+async function seedProviders(adminId: string) {
+  const host = new URL(HTTP_BASE).hostname;
+  const variants = [
+    { variant: 'main' as const, path: 'addon', priority: 10, kinds: ['HTTP', 'HLS', 'TORRENT'] },
+    { variant: 'mirror' as const, path: 'addon-mirror', priority: 20, kinds: ['HTTP', 'HLS'] },
+  ];
+  for (const v of variants) {
+    const m = demoAddonManifest(v.variant);
+    const resources = [...new Set(m.resources.map((r) => (typeof r === 'string' ? r : String(r.name))))];
+    await prisma.addonProvider.create({
+      data: {
+        addonId: m.id, name: m.name, description: m.description, version: m.version, manifestUrl: `${HTTP_BASE}/${v.path}/manifest.json`,
+        manifest: m as unknown as Prisma.InputJsonValue, types: m.types, resources, idPrefixes: 'idPrefixes' in m ? (m.idPrefixes as string[]) : [],
+        enabled: true, priority: v.priority, license: DEMO_ADDON_LICENSE, isDemo: true, installedById: adminId,
+        settings: { timeoutMs: 8000, cacheMinutes: 60, streamCacheMinutes: 5, disabledCatalogs: [] },
+        permissions: { catalog: true, meta: true, stream: true, subtitles: true, streamKinds: v.kinds, streamHosts: [host], adminOnly: false },
+      },
+    });
+  }
+}
+
+const PROVIDER_MARKER = 'seed:demo-providers';
+
+/**
+ * Registers the demo providers once per database, also on databases seeded before providers
+ * existed. A marker row ensures providers an administrator later removes are not re-added.
+ */
+async function ensureDemoProviders() {
+  if (process.env.SEED_DEMO_PROVIDERS === 'false') return;
+  if (await prisma.metadataCache.findUnique({ where: { key: PROVIDER_MARKER } })) return;
+  const admin = await prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' } });
+  if (!admin) return;
+  if ((await prisma.addonProvider.count()) === 0) {
+    await seedProviders(admin.id);
+    console.log(`  ${await prisma.addonProvider.count()} demo add-on providers (${HTTP_BASE}/addon/manifest.json)`);
+  }
+  await prisma.metadataCache.create({ data: { key: PROVIDER_MARKER, payload: { at: new Date().toISOString() }, expiresAt: new Date('9999-12-31T00:00:00Z') } });
+}
+
 async function main() {
   const force = process.argv.includes('--force') || process.env.SEED_FORCE === 'true';
   const existing = await prisma.user.count();
   if (existing > 0 && !force) {
     console.log(`Database already has ${existing} users; skipping demo seed (use --force to wipe and reseed).`);
+    await ensureDemoProviders();
     return;
   }
   if (force) await wipe();
@@ -322,6 +367,7 @@ async function main() {
   console.log(`  ${catalog.size} titles, ${await prisma.episode.count()} episodes, ${await prisma.mediaSource.count()} playable sources`);
   const users = await seedUsers();
   await seedSocial(catalog, users);
+  await ensureDemoProviders();
   console.log(`  ${users.size} users, ${await prisma.activity.count()} activity events, ${await prisma.review.count()} reviews`);
   console.log(`Demo accounts: admin / ${ADMIN_PASSWORD}; alex, sam, jordan, riley, casey / ${DEMO_PASSWORD}`);
 }

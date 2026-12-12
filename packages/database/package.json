@@ -23,7 +23,8 @@
     "@prisma/adapter-pg": "7.10.1",
     "pg": "^8.13.1",
     "dotenv": "^16.4.7",
-    "bcryptjs": "^2.4.3"
+    "bcryptjs": "^2.4.3",
+    "@nexus/shared": "workspace:*"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

@@ -2,8 +2,9 @@ import type { ExternalProvider, MediaType, ReleaseStatus } from '@nexus/database
 
 /** Provider-agnostic representation produced by the TMDB and AniList adapters. */
 export interface NormalizedMedia {
-  provider: ExternalProvider;
-  externalId: string;
+  /** Primary external ID. Null for titles known only through add-on specific IDs. */
+  provider: ExternalProvider | null;
+  externalId: string | null;
   otherIds?: Array<{ provider: ExternalProvider; externalId: string }>;
   type: MediaType;
   title: string;
