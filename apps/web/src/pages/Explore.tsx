@@ -24,7 +24,8 @@ export default function ExplorePage() {
   const catalogs = useQuery({ queryKey: ['provider-catalogs'], queryFn: () => api.get<AddonCatalogDTO[]>('/providers/catalogs') });
   const browsable = useMemo(() => (catalogs.data ?? []).filter((c) => !c.requiresExtra), [catalogs.data]);
   const selected = browsable.find((c) => catKey(c) === params.get('c')) ?? browsable[0];
-  const genre = params.get('genre') ?? '';
+  // Catalogs that require an option (e.g. a year) default to their first one.
+  const genre = params.get('genre') ?? (selected?.genreRequired ? selected.genres[0] ?? '' : '');
   const [text, setText] = useState(params.get('q') ?? '');
   const q = useDebounce(text.trim(), 350);
   const set = (patch: Record<string, string | null>) => setParams((p) => { for (const [k, v] of Object.entries(patch)) { if (v) p.set(k, v); else p.delete(k); } return p; }, { replace: true });
@@ -72,9 +73,9 @@ export default function ExplorePage() {
                 </label>
               )}
               {selected.genres.length > 0 && (
-                <label className="flex items-center gap-2 text-sm">Genre
+                <label className="flex items-center gap-2 text-sm">{selected.genres.every((g) => /^\d{4}$/.test(g)) ? 'Year' : 'Genre'}
                   <select value={genre} onChange={(e) => set({ genre: e.target.value || null })}>
-                    <option value="">All</option>
+                    {!selected.genreRequired && <option value="">All</option>}
                     {selected.genres.map((g) => <option key={g} value={g}>{g}</option>)}
                   </select>
                 </label>

@@ -344,6 +344,8 @@ export interface AddonCatalogDTO {
   searchable: boolean;
   /** Required extras cannot be browsed without a value (e.g. search-only catalogs). */
   requiresExtra: boolean;
+  /** The catalog only works with a genre/option selected (e.g. Cinemeta's "New" catalogs need a year). */
+  genreRequired: boolean;
   genres: string[];
 }
 

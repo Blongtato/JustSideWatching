@@ -35,7 +35,7 @@ export async function listCatalogs(): Promise<AddonCatalogDTO[]> {
     enabledCatalogs(p).map((c) => {
       const ex = catalogExtras(c);
       // Search-only catalogs are listed so search can use them, but can't be browsed directly.
-      return { providerId: p.id, providerName: p.name, type: c.type, id: c.id, name: c.name || c.id, searchable: ex.searchable, requiresExtra: ex.requiredNames.some((n) => n !== 'genre') || (ex.requiresExtra && !ex.genres.length), genres: ex.genres.slice(0, 200) };
+      return { providerId: p.id, providerName: p.name, type: c.type, id: c.id, name: c.name || c.id, searchable: ex.searchable, requiresExtra: ex.requiredNames.some((n) => n !== 'genre') || (ex.requiredNames.includes('genre') && !ex.genres.length), genreRequired: ex.requiredNames.includes('genre'), genres: ex.genres.slice(0, 200) };
     }),
   );
 }
