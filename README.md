@@ -1,8 +1,8 @@
-# Nexus
+# Just Side Watching
 
-**Nexus** is a self-hostable social streaming platform: a catalog of movies, TV and anime (like Letterboxd/AniList), a personal library and watch tracker, a social network with reviews and activity feeds, and a streaming engine that plays media you are authorized to stream (like Plex) from local files, allow-listed HTTP servers or approved torrents.
+**Just Side Watching** is a self-hostable social streaming platform: a catalog of movies, TV and anime (like Letterboxd/AniList), a personal library and watch tracker, a social network with reviews and activity feeds, and a streaming engine that plays media you are authorized to stream (like Plex) from local files, allow-listed HTTP servers or approved torrents.
 
-> **Demo content.** Every title in the seeded catalog is fictional, and every playable file is generated locally by FFmpeg and released under CC0. Nexus ships no third-party media, indexes, scrapers or DRM circumvention. Operators decide what to add, and they are responsible for having the rights to it.
+> **Demo content.** Every title in the seeded catalog is fictional, and every playable file is generated locally by FFmpeg and released under CC0. Just Side Watching ships no third-party media, indexes, scrapers or DRM circumvention. Operators decide what to add, and they are responsible for having the rights to it.
 
 ---
 
@@ -61,7 +61,7 @@
 Requirements: Docker 24+ with Compose v2.
 
 ```bash
-git clone <your-fork-url> nexus && cd nexus
+git clone <your-fork-url> Just Side Watching && cd Just Side Watching
 cp .env.example .env          # optional — compose has development defaults
 docker compose up --build
 ```
@@ -87,12 +87,12 @@ Volumes: `pgdata` (database), `media` (library and demo media), `cache` (torrent
 
 | Username | Password | Notes |
 |---|---|---|
-| `admin` | `NexusAdmin123` | Administrator; open **/admin** |
-| `alex` | `NexusDemo123` | Public profile with lots of history, reviews and lists |
-| `sam` | `NexusDemo123` | Anime fan; follows alex and casey |
-| `jordan` | `NexusDemo123` | Activity and library visible to **followers only**; has a private list |
-| `riley` | `NexusDemo123` | **Private** profile (privacy demo) |
-| `casey` | `NexusDemo123` | Public profile, **private library** |
+| `admin` | `Just Side WatchingAdmin123` | Administrator; open **/admin** |
+| `alex` | `Just Side WatchingDemo123` | Public profile with lots of history, reviews and lists |
+| `sam` | `Just Side WatchingDemo123` | Anime fan; follows alex and casey |
+| `jordan` | `Just Side WatchingDemo123` | Activity and library visible to **followers only**; has a private list |
+| `riley` | `Just Side WatchingDemo123` | **Private** profile (privacy demo) |
+| `casey` | `Just Side WatchingDemo123` | Public profile, **private library** |
 
 Things to try:
 - **Direct MP4:** *Night Signal* (with English/Spanish subtitles)
@@ -160,7 +160,7 @@ Only **administrators** can create sources. Every source is validated by its pro
 
 - **Local:** `locator` is a path relative to `MEDIA_ROOT`, such as `movies/my-film.mkv`. Traversal (`..`, absolute paths, symlinks escaping the root) and non-video extensions are rejected. In the admin UI, *Add source → LOCAL* searches the folder.
 - **HTTP:** `locator` is an `http(s)` URL whose host is in `HTTP_SOURCE_ALLOWED_HOSTS`. Every address it resolves to must be public, unless the host is also in `HTTP_SOURCE_ALLOW_PRIVATE_HOSTS`. DNS is re-checked when the connection is made, so a host can't rebind to a private address, and every redirect is validated again. The server must support byte ranges.
-- **Torrent:** `locator` is a `magnet:` URI or `file:relative/path.torrent` under `MEDIA_ROOT`, and a license is required. Web-seed and exact-source URLs that fail the HTTP allow-list are removed, and private trackers are only used when allow-listed. Nexus never uploads unless `TORRENT_SEED_ENABLED=true`. [`documentation/source-catalog.example.json`](documentation/source-catalog.example.json) lists the Blender Foundation's CC-BY open movies as examples of authorized torrents.
+- **Torrent:** `locator` is a `magnet:` URI or `file:relative/path.torrent` under `MEDIA_ROOT`, and a license is required. Web-seed and exact-source URLs that fail the HTTP allow-list are removed, and private trackers are only used when allow-listed. Just Side Watching never uploads unless `TORRENT_SEED_ENABLED=true`. [`documentation/source-catalog.example.json`](documentation/source-catalog.example.json) lists the Blender Foundation's CC-BY open movies as examples of authorized torrents.
 
 To add another provider, implement `MediaSourceProvider` (`apps/api/src/providers/types.ts`) and register it in `apps/api/src/stream/manager.ts`. See [ARCHITECTURE.md](ARCHITECTURE.md#adding-a-provider).
 
@@ -189,11 +189,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for request flows, the streaming pipeline
 ```bash
 pnpm lint && pnpm typecheck
 pnpm test:unit        # shared helpers + web components (Vitest, jsdom)
-pnpm test:api         # API integration suite against a real PostgreSQL test DB (nexus_test)
+pnpm test:api         # API integration suite against a real PostgreSQL test DB (Just Side Watching_test)
 pnpm test:e2e         # Playwright: register → search → watchlist → play → resume → follow → feed → review
 ```
 
-The API suite resets `nexus_test` (override with `TEST_DATABASE_URL`) and generates small fixture clips with FFmpeg. It covers registration, login and refresh/CSRF, protected routes and roles, search and filters, watchlists, progress persistence and completion, follows, profile privacy, reviews/likes/comments, feed generation, source authorization (path traversal, SSRF), byte-range streaming, stream tokens, session cleanup and quotas, and real torrent streaming from an in-process tracker and seeder.
+The API suite resets `Just Side Watching_test` (override with `TEST_DATABASE_URL`) and generates small fixture clips with FFmpeg. It covers registration, login and refresh/CSRF, protected routes and roles, search and filters, watchlists, progress persistence and completion, follows, profile privacy, reviews/likes/comments, feed generation, source authorization (path traversal, SSRF), byte-range streaming, stream tokens, session cleanup and quotas, and real torrent streaming from an in-process tracker and seeder.
 
 End-to-end tests start the API and web dev servers unless `E2E_BASE_URL` is set. To use an installed Chrome, set `PW_EXECUTABLE_PATH=/path/to/chrome`.
 
@@ -214,7 +214,7 @@ See [SECURITY.md](SECURITY.md) and [PROGRESS.md](PROGRESS.md) for the full list.
 ## Repository layout
 
 ```
-nexus/
+Just Side Watching/
 ├── apps/
 │   ├── api/                 Express API (routes → controllers → services), providers, stream engine, workers
 │   │   ├── src/{routes,controllers,services,middleware,providers,stream,workers,lib}
