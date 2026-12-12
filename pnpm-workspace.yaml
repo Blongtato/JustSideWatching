@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - esbuild
+  - bcrypt
+  - node-datachannel
+  - utp-native
+  - bufferutil
+  - utf-8-validate

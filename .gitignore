@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.local
+*.log
+.DS_Store
+/data/
+/media-cache/
+apps/api/storage/
+playwright-report/
+test-results/
+.turbo/
+*.tsbuildinfo

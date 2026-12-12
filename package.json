@@ -1,0 +1,57 @@
+{
+  "name": "nexus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nexus — a self-hostable social streaming platform",
+  "license": "MIT",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @nexus/api --filter @nexus/web dev",
+    "dev:api": "pnpm --filter @nexus/api dev",
+    "dev:web": "pnpm --filter @nexus/web dev",
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "playwright test",
+    "db:generate": "pnpm --filter @nexus/database generate",
+    "db:migrate": "pnpm --filter @nexus/database migrate:deploy",
+    "db:migrate:dev": "pnpm --filter @nexus/database migrate:dev",
+    "db:seed": "pnpm --filter @nexus/database seed",
+    "db:reset": "pnpm --filter @nexus/database reset",
+    "media:samples": "pnpm --filter @nexus/api media:samples",
+    "demo-media": "pnpm --filter @nexus/api demo-media",
+    "test:api": "pnpm --filter @nexus/api test",
+    "test:unit": "pnpm --filter @nexus/shared --filter @nexus/web test",
+    "db:migrate:offline": "node scripts/db-migrate.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.49.1",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.14.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "esbuild",
+      "bufferutil",
+      "utf-8-validate",
+      "node-datachannel",
+      "utp-native",
+      "bcrypt"
+    ],
+    "overrides": {
+      "uint8-util": "2.2.6"
+    }
+  },
+  "type": "module"
+}

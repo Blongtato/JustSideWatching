@@ -1,0 +1,100 @@
+# Nexus — `docker compose up --build`, then open http://localhost:8080
+# Demo accounts are listed in README.md. Secrets below are development defaults: override them in .env.
+name: nexus
+
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:-nexus}@postgres:5432/${POSTGRES_DB:-nexus}?schema=public
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-only-access-secret-change-me-0123456789abcdef}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-only-refresh-secret-change-me-0123456789abcdef}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+  MEDIA_ROOT: /data/media
+  STORAGE_DIR: /data/cache
+  STORAGE_LIMIT_MB: ${STORAGE_LIMIT_MB:-4096}
+  STREAM_MAX_CONCURRENT_SESSIONS: ${STREAM_MAX_CONCURRENT_SESSIONS:-8}
+  STREAM_MAX_SESSIONS_PER_USER: ${STREAM_MAX_SESSIONS_PER_USER:-2}
+  TORRENT_ENABLED: ${TORRENT_ENABLED:-true}
+  TORRENT_SEED_ENABLED: "false"
+  TORRENT_DHT_ENABLED: ${TORRENT_DHT_ENABLED:-true}
+  TORRENT_EXTRA_TRACKERS: http://demo-media:8000/announce
+  HTTP_SOURCE_ALLOWED_HOSTS: ${HTTP_SOURCE_ALLOWED_HOSTS:-demo-media}
+  HTTP_SOURCE_ALLOW_PRIVATE_HOSTS: demo-media
+  DEMO_HTTP_BASE_URL: http://demo-media:8090
+  TMDB_API_KEY: ${TMDB_API_KEY:-}
+  TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}
+  ANILIST_ENABLED: ${ANILIST_ENABLED:-false}
+  SOURCE_CATALOG_FILE: ${SOURCE_CATALOG_FILE:-}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nexus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+      POSTGRES_DB: ${POSTGRES_DB:-nexus}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexus} -d ${POSTGRES_DB:-nexus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Generates the CC0 demo media, serves it over HTTP and seeds the demo torrent on a private tracker.
+  demo-media:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: nexus-api:local
+    restart: unless-stopped
+    command: ["node", "apps/api/dist/workers/demo-media.js"]
+    environment:
+      <<: *api-env
+      DEMO_SEEDER_ENABLED: ${DEMO_SEEDER_ENABLED:-true}
+      DEMO_TRACKER_URL: http://demo-media:8000/announce
+      DEMO_SEED_ANNOUNCE: http://demo-media:8000/announce
+    volumes:
+      - media:/data/media
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 240s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: nexus-api:local
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+      SEED_DEMO: ${SEED_DEMO:-true}
+    volumes:
+      - media:/data/media
+      - cache:/data/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      demo-media:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:
+  cache:

@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/storage
+**/.env
+**/*.log
+.git
+playwright-report
+test-results
+packages/database/src/generated
