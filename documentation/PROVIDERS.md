@@ -76,7 +76,8 @@ ID are updated in place.
 1. Enabled providers that have the `stream` resource, stream permission and a recorded license are
    asked in parallel, each bounded by its own timeout.
 2. Every stream object is validated (Zod, bounded sizes) and classified against the provider's
-   permissions: allowed kinds (HTTP / HLS / torrent) and approved stream hosts. Rejected streams are
+   permissions: allowed kinds (HTTP / HLS / torrent) and, only if the administrator restricted
+   them, allowed stream hosts. By default any public host is accepted. Rejected streams are
    counted and reported with a reason.
 3. Characteristics are parsed from the stream text and hints: resolution, HDR, codec, size,
    seeders, audio and subtitle languages (markers like 🔊/💬, language words, flag emojis) and
@@ -105,8 +106,9 @@ All kinds share `MediaSourceProvider` (`apps/api/src/providers`):
 | `TORRENT` | `TorrentMediaProvider` | Magnet built from `infoHash` + trackers; `fileIdx` selects the file. No seeding unless `TORRENT_SEED_ENABLED=true`. |
 
 Before any session starts, an add-on source is **re-authorized** against the provider's current
-state. The provider must still be enabled, permitted to stream that kind, and licensed. The host
-must still be approved. A provider limited to administrators only serves administrators. Then the
+state. The provider must still be enabled, permitted to stream that kind, and licensed. The source
+must not be blocked by an administrator, and the host must still be allowed if the provider's hosts
+are restricted. A provider limited to administrators only serves administrators. Then the
 kind-specific checks run (SSRF guard, torrent size limit, path validation). Progress, history and
 "continue watching" behave exactly like any other source.
 
@@ -117,19 +119,35 @@ kind-specific checks run (SSRF guard, torrent size limit, path validation). Prog
 - **Install**: enter a manifest URL. **Check** fetches and validates the manifest and shows its
   resources, media types, ID prefixes, catalogs and warnings (P2P, adult, configuration
   required, plain HTTP). Installing requires a licensing statement and an explicit authorization
-  confirmation. New providers can stream HTTP/HLS only, with no approved stream hosts, until
-  the administrator approves some.
+  confirmation. New providers can stream HTTP/HLS (torrent is opt-in) from any public host.
+  Turn on **Restrict stream hosts** to limit them to a list.
 - **Enable / disable** (disabling hides and disables its sources immediately), **remove** (its
   sources and ID links go with it), **priority order** (up/down; decides de-duplication winners
   and ordering).
 - **Configure**: per-resource permissions (catalogs, metadata, streams, subtitles), allowed stream
-  kinds, approved stream hosts, administrators-only mode, timeout, cache durations, catalog
+  kinds, optional stream-host restriction, administrators-only mode, timeout, cache durations, catalog
   on/off, licensing statement.
 - **Credentials**: a configuration path segment (for add-ons configured through their URL) and/or
   request headers. They are write-only, encrypted at rest, and never returned or logged.
+- **Reports**: the provider row shows how many of its sources have open member reports.
 - **Test**: re-reads the manifest (version updates are picked up and an ID change is flagged), probes
   one catalog, and records health (`HEALTHY`, `DEGRADED`, `DOWN`) and latency. Health is also
   checked every `PROVIDER_HEALTH_INTERVAL_MINUTES` and tracked passively from normal requests.
+
+## Reporting sources
+
+Streams are not judged automatically: the server never guesses whether a stream is accurate,
+authorized or working. Instead members review them:
+
+1. Every source card (details page) and the player's top bar have a **Report** button. Reasons:
+   does not play, wrong title or episode, wrong language or subtitles, poor or mislabeled quality,
+   unauthorized or infringing content, harmful or malicious, other. Each member can report a source once.
+2. Reporting alone hides nothing. Reports appear under **Admin → Reports** with the title, episode,
+   source label, kind and provider, and the provider row shows its open-report count.
+3. The administrator decides: **Block source & resolve** (the source disappears for everyone and
+   any live stream of it stops; later re-resolutions never bring it back), **Block & disable
+   provider**, **Resolve** without action, or **Dismiss**. A blocked source can be restored by
+   re-enabling it under **Admin → Sources**.
 
 ## Configuration
 
@@ -155,9 +173,10 @@ Every provider response is untrusted input:
   the host is explicitly allowed. The check runs before the request **and** at connect time
   (custom DNS lookup), so DNS rebinding cannot bypass it. Redirects are followed manually (max 3) and
   re-validated.
-- **Streams cannot widen access**: stream, playlist, segment and subtitle URLs are fetched only from the
-  provider's *approved stream hosts*, through the same SSRF guard. A provider cannot point the server
-  at an internal address or an unapproved host. Remote HLS URIs are rewritten so that the browser
+- **Streams cannot reach internal systems**: stream, playlist, segment and subtitle URLs go through
+  the same SSRF guard. A provider cannot point the server at a private, loopback, link-local or
+  metadata address, whatever its host settings. Administrators can additionally restrict a provider to
+  a list of hosts. Remote HLS URIs are rewritten so that the browser
   only talks to this server, and torrent web seeds and trackers are filtered by the existing torrent
   sanitizer.
 - **Malicious responses**: hard timeouts, a response size cap, JSON-only parsing, and Zod schemas

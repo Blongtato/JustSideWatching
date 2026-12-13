@@ -82,10 +82,13 @@ describe('protocol helpers', () => {
   });
 
   it('classifies streams against provider permissions', () => {
-    const perms = { catalog: true, meta: true, stream: true, subtitles: true, streamKinds: ['HTTP', 'HLS'] as Array<'HTTP' | 'HLS' | 'TORRENT'>, streamHosts: ['cdn.example.org'], adminOnly: false };
+    const perms = { catalog: true, meta: true, stream: true, subtitles: true, streamKinds: ['HTTP', 'HLS'] as Array<'HTTP' | 'HLS' | 'TORRENT'>, anyStreamHost: false, streamHosts: ['cdn.example.org'], adminOnly: false };
     expect(classifyStream({ url: 'https://cdn.example.org/a.mp4' }, perms)).toMatchObject({ ok: true, source: { kind: 'HTTP' } });
     expect(classifyStream({ url: 'https://cdn.example.org/a/master.m3u8' }, perms)).toMatchObject({ ok: true, source: { kind: 'HLS' } });
-    expect(classifyStream({ url: 'https://evil.example.com/a.mp4' }, perms)).toMatchObject({ ok: false, reason: expect.stringMatching(/approved stream hosts/) });
+    expect(classifyStream({ url: 'https://evil.example.com/a.mp4' }, perms)).toMatchObject({ ok: false, reason: expect.stringMatching(/restricted host list/) });
+    // Default: any public host is accepted (bad sources are reported by members instead).
+    expect(classifyStream({ url: 'https://other.example.net/a.mp4' }, { ...perms, anyStreamHost: true })).toMatchObject({ ok: true });
+    expect(classifyStream({ url: 'ftp://other.example.net/a.mp4' }, { ...perms, anyStreamHost: true }).ok).toBe(false);
     expect(classifyStream({ url: 'file:///etc/passwd' }, perms).ok).toBe(false);
     expect(classifyStream({ url: 'https://cdn.example.org/a.mp4', behaviorHints: { proxyHeaders: { request: { Cookie: 'x' } } } }, perms).ok).toBe(false);
     expect(classifyStream({ infoHash: 'a'.repeat(40) }, perms)).toMatchObject({ ok: false, reason: expect.stringMatching(/Torrent/) });
@@ -291,17 +294,42 @@ describe('source resolution and playback', () => {
     const mirror = await providerByUrl(MIRROR);
     const src = (await http().get(`/api/v1/media/${paperOrbit}/sources`)).body.data.sources.find((s: { provider: string }) => s.provider === 'HLS');
     // Host no longer approved → refused even though the row exists.
-    await prisma.addonProvider.update({ where: { id: mirror }, data: { permissions: { streamHosts: ['cdn.example.org'], streamKinds: ['HTTP', 'HLS'] } } });
+    await prisma.addonProvider.update({ where: { id: mirror }, data: { permissions: { anyStreamHost: false, streamHosts: ['cdn.example.org'], streamKinds: ['HTTP', 'HLS'] } } });
     const refused = await http().post('/api/v1/stream').set(auth(token)).send({ sourceId: src.id });
     expect(refused.status).toBe(422);
-    expect(refused.body.error.message).toMatch(/no longer approved/);
+    expect(refused.body.error.message).toMatch(/no longer allowed/);
     // Disabling a provider hides and disables its sources.
-    await http().patch(`/api/v1/admin/providers/${mirror}`).set(auth(admin.token)).send({ enabled: false, permissions: { streamHosts: ['127.0.0.1'] } });
+    await http().patch(`/api/v1/admin/providers/${mirror}`).set(auth(admin.token)).send({ enabled: false, permissions: { anyStreamHost: true } });
     expect((await http().post('/api/v1/stream').set(auth(token)).send({ sourceId: src.id })).status).toBe(404);
     const after = (await http().get(`/api/v1/media/${paperOrbit}/sources`)).body.data;
     expect(after.sources.some((s: { provider: string }) => s.provider === 'HLS')).toBe(false);
     expect(after.providers.map((p: { name: string }) => p.name)).toEqual(['JSW Demo Provider']);
     await http().patch(`/api/v1/admin/providers/${mirror}`).set(auth(admin.token)).send({ enabled: true });
+  });
+
+  it('lets members report a source; an administrator block hides it and survives re-resolution', async () => {
+    const admin = await login('admin', 'NexusAdmin123');
+    const { token } = await login('jordan');
+    const before = (await http().get(`/api/v1/media/${paperOrbit}/sources`)).body.data.sources;
+    const target = before.find((s: { provider: string }) => s.provider === 'HTTP');
+    const rep = await http().post('/api/v1/reports').set(auth(token)).send({ targetType: 'SOURCE', targetId: target.id, reason: 'Does not play', details: 'Stops at 0:03' });
+    expect(rep.status).toBe(201);
+    expect((await http().post('/api/v1/reports').set(auth(token)).send({ targetType: 'SOURCE', targetId: target.id, reason: 'Other' })).status).toBe(409);
+    // Reporting alone changes nothing for viewers.
+    expect((await http().get(`/api/v1/media/${paperOrbit}/sources`)).body.data.sources.some((s: { id: string }) => s.id === target.id)).toBe(true);
+    const providers = (await http().get('/api/v1/admin/providers').set(auth(admin.token))).body.data;
+    expect(providers.find((p: { name: string }) => p.name === 'JSW Demo Provider').openReports).toBe(1);
+    const reports = (await http().get('/api/v1/admin/reports').set(auth(admin.token)).query({ status: 'OPEN' })).body.data;
+    const mine = reports.find((r: { targetId: string }) => r.targetId === target.id);
+    expect(mine.target).toMatchObject({ providerName: 'JSW Demo Provider', kind: 'HTTP', blocked: false });
+    expect(mine.target.title).toContain('Paper Orbit');
+    await http().patch(`/api/v1/admin/reports/${mine.id}`).set(auth(admin.token)).send({ status: 'RESOLVED', hideContent: true });
+    const after = (await http().get(`/api/v1/media/${paperOrbit}/sources`).query({ refresh: '1' }).set(auth(token))).body.data.sources;
+    expect(after.some((s: { id: string }) => s.id === target.id)).toBe(false);
+    expect((await http().post('/api/v1/stream').set(auth(token)).send({ sourceId: target.id })).status).toBe(404);
+    // Unblocking from the sources admin restores it.
+    await http().patch(`/api/v1/admin/sources/${target.id}`).set(auth(admin.token)).send({ isEnabled: true });
+    expect((await http().get(`/api/v1/media/${paperOrbit}/sources`)).body.data.sources.some((s: { id: string }) => s.id === target.id)).toBe(true);
   });
 
   it('shows titles without an authorized source as unavailable', async () => {

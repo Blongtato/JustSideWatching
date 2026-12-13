@@ -288,7 +288,7 @@ function Streams() {
 function Reports() {
   const [status, setStatus] = useState('OPEN');
   const r = useQuery({ queryKey: ['admin', 'reports', status], queryFn: () => api.page<any>('/admin/reports', { status, pageSize: 50 }) });
-  const resolve = useAdminMutation(({ id, data }: { id: string; data: any }) => api.patch(`/admin/reports/${id}`, data), ['reports', 'overview'], 'Report updated');
+  const resolve = useAdminMutation(({ id, data }: { id: string; data: any }) => api.patch(`/admin/reports/${id}`, data), ['reports', 'overview', 'providers', 'sources'], 'Report updated');
   return (
     <Card title="User reports" icon={<Shield className="size-4" />} action={<select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Report status"><option>OPEN</option><option>RESOLVED</option><option>DISMISSED</option></select>}>
       {r.isLoading ? <Spinner /> : r.data?.data.length === 0 ? <p className="text-sm text-muted">No reports.</p> : (
@@ -297,8 +297,22 @@ function Reports() {
             <li key={rep.id} className="rounded-lg border border-line bg-elevated p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2"><Badge tone="warning">{rep.targetType}</Badge><span className="font-semibold">{rep.reason}</span><span className="text-muted">by @{rep.reporter.username} · {timeAgo(rep.createdAt)}</span></div>
               {rep.details && <p className="mt-1 text-muted">{rep.details}</p>}
-              {rep.target && <pre className="mt-2 whitespace-pre-wrap rounded bg-fg/5 p-2 text-xs text-fg/80">{rep.target.body ?? rep.target.title ?? rep.target.username}</pre>}
-              {rep.status === 'OPEN' && (
+              {rep.targetType === 'SOURCE' && !rep.target && <p className="mt-2 text-xs text-muted">This source no longer exists (its provider was removed).</p>}
+              {rep.targetType === 'SOURCE' && rep.target ? (
+                <div className="mt-2 rounded bg-fg/5 p-2 text-xs text-fg/80">
+                  <Link to={`/media/${rep.target.mediaId}`} className="font-medium text-accent hover:underline">{rep.target.title}</Link>
+                  <p className="mt-0.5 text-muted">{rep.target.kind.toLowerCase()} · {rep.target.providerName ? `provider ${rep.target.providerName}${rep.target.providerEnabled === false ? ' (disabled)' : ''}` : 'server-configured source'}{rep.target.blocked ? ' · blocked' : ''}</p>
+                </div>
+              ) : rep.target && <pre className="mt-2 whitespace-pre-wrap rounded bg-fg/5 p-2 text-xs text-fg/80">{rep.target.body ?? rep.target.title ?? rep.target.username}</pre>}
+              {rep.status === 'OPEN' && rep.targetType === 'SOURCE' && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {rep.target && <Button size="sm" variant="danger" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'RESOLVED', hideContent: true } })}>Block source & resolve</Button>}
+                  {rep.target?.providerId && rep.target.providerEnabled && <Button size="sm" variant="danger" onClick={() => confirm(`Disable ${rep.target.providerName}? All of its sources are hidden until you enable it again.`) && resolve.mutate({ id: rep.id, data: { status: 'RESOLVED', hideContent: true, disableProvider: true } })}>Block & disable provider</Button>}
+                  <Button size="sm" variant="secondary" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'RESOLVED' } })}>Resolve</Button>
+                  <Button size="sm" variant="ghost" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'DISMISSED' } })}>Dismiss</Button>
+                </div>
+              )}
+              {rep.status === 'OPEN' && rep.targetType !== 'SOURCE' && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button size="sm" variant="danger" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'RESOLVED', hideContent: true } })}>{rep.targetType === 'USER' ? 'Disable account' : rep.targetType === 'LIST' ? 'Make private' : 'Hide content'} & resolve</Button>
                   <Button size="sm" variant="secondary" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'RESOLVED' } })}>Resolve</Button>

@@ -15,6 +15,7 @@ export function hostMatches(host: string, patterns: string[]): boolean {
   const h = host.toLowerCase().replace(/\.$/, '');
   return patterns.some((p) => {
     const pat = p.toLowerCase();
+    if (pat === '*') return true; // any host — the private-address checks still apply
     if (pat.startsWith('*.')) return h.endsWith(pat.slice(1)) && h.length > pat.length - 1;
     return h === pat;
   });

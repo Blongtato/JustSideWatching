@@ -41,19 +41,20 @@ function InstallProvider({ open, onClose }: { open: boolean; onClose: () => void
   const [license, setLicense] = useState('');
   const [ack, setAck] = useState(false);
   const [hosts, setHosts] = useState('');
+  const [anyHost, setAnyHost] = useState(true);
   const [kinds, setKinds] = useState<string[]>(['HTTP', 'HLS']);
   const [enable, setEnable] = useState(false);
   const [pathConfig, setPathConfig] = useState('');
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (!open) { setUrl(''); setPreview(null); setLicense(''); setAck(false); setHosts(''); setKinds(['HTTP', 'HLS']); setEnable(false); setPathConfig(''); setError(null); } }, [open]);
+  useEffect(() => { if (!open) { setUrl(''); setPreview(null); setLicense(''); setAck(false); setHosts(''); setAnyHost(true); setKinds(['HTTP', 'HLS']); setEnable(false); setPathConfig(''); setError(null); } }, [open]);
   const check = useMutation({
     mutationFn: () => api.post<AddonManifestPreviewDTO>('/admin/providers/preview', { manifestUrl: url }),
-    onSuccess: (p) => { setPreview(p); setError(null); if (!hosts) { try { setHosts(new URL(p.manifestUrl).hostname); } catch { /* ignore */ } } },
+    onSuccess: (p) => { setPreview(p); setError(null); },
     onError: (e: Error) => { setPreview(null); setError(e.message); },
   });
   const install = useProviderMutation(() => api.post('/admin/providers', {
     manifestUrl: preview!.manifestUrl, license, acknowledgeAuthorization: ack, enabled: enable,
-    permissions: { streamHosts: textToHosts(hosts), streamKinds: kinds },
+    permissions: { anyStreamHost: anyHost, streamHosts: textToHosts(hosts), streamKinds: kinds },
     ...(pathConfig ? { credentials: { pathConfig } } : {}),
   }), 'Provider installed');
   return (
@@ -88,9 +89,12 @@ function InstallProvider({ open, onClose }: { open: boolean; onClose: () => void
                 <Field label="License / authorization statement" hint="Recorded with the provider and shown with its sources, e.g. “Public-domain films from our archive” or “CC BY 4.0 catalogue we license”.">
                   <textarea className="w-full" rows={2} required minLength={10} value={license} onChange={(e) => setLicense(e.target.value)} />
                 </Field>
-                <Field label="Approved stream hosts" hint="HTTP, HLS and subtitle URLs from this provider are only fetched from these hosts (one per line, *.example.org allowed). Leave empty to block them.">
-                  <textarea className="w-full font-mono text-xs" rows={2} value={hosts} onChange={(e) => setHosts(e.target.value)} />
-                </Field>
+                <Toggle checked={!anyHost} onChange={(v) => setAnyHost(!v)} label="Restrict stream hosts" description="Off (default): streams may come from any public host, and members report bad ones for you to review. Private and internal addresses are always refused." />
+                {!anyHost && (
+                  <Field label="Allowed stream hosts" hint="One per line; *.example.org matches subdomains.">
+                    <textarea className="w-full font-mono text-xs" rows={2} value={hosts} onChange={(e) => setHosts(e.target.value)} />
+                  </Field>
+                )}
                 <fieldset className="text-sm"><legend className="mb-1.5 font-medium">Allowed stream kinds</legend>
                   <div className="flex gap-4">{KINDS.map((k) => (
                     <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={kinds.includes(k)} onChange={(e) => setKinds(e.target.checked ? [...kinds, k] : kinds.filter((x) => x !== k))} />{k === 'TORRENT' ? 'Torrent (P2P)' : k}</label>
@@ -144,9 +148,12 @@ function ProviderSettings({ p }: { p: AddonProviderDTO }) {
             <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={perm.streamKinds.includes(k)} onChange={(e) => setPerm({ ...perm, streamKinds: e.target.checked ? [...perm.streamKinds, k] : perm.streamKinds.filter((x) => x !== k) })} />{k === 'TORRENT' ? 'Torrent (P2P)' : k}</label>
           ))}
         </div>
-        <Field label="Approved stream hosts" hint="One per line; *.example.org matches subdomains.">
-          <textarea className="w-full font-mono text-xs" rows={3} value={hosts} onChange={(e) => setHosts(e.target.value)} />
-        </Field>
+        <Toggle checked={!perm.anyStreamHost} onChange={(v) => setPerm({ ...perm, anyStreamHost: !v })} label="Restrict stream hosts" description="Off: any public host is accepted and members report problems. Private/internal addresses are always refused." />
+        {!perm.anyStreamHost && (
+          <Field label="Allowed stream hosts" hint="One per line; *.example.org matches subdomains.">
+            <textarea className="w-full font-mono text-xs" rows={3} value={hosts} onChange={(e) => setHosts(e.target.value)} />
+          </Field>
+        )}
         <Toggle checked={perm.adminOnly} onChange={(v) => setPerm({ ...perm, adminOnly: v })} label="Administrators only" description="Hide this provider's sources from other members (useful for testing)." />
       </Section>
       <Section title="Configuration">
@@ -211,6 +218,7 @@ function ProviderRow({ p, index, count, onMove }: { p: AddonProviderDTO; index: 
             <Badge tone={HEALTH_TONE[p.health]}><span className={cn('size-1.5 rounded-full', HEALTH_DOT[p.health])} />{p.health.toLowerCase()}</Badge>
             {p.flags.p2p && <Badge tone="warning">P2P</Badge>}
             {p.permissions.adminOnly && <Badge>Admins only</Badge>}
+            {p.openReports > 0 && <Badge tone="danger">{p.openReports} open report{p.openReports === 1 ? '' : 's'}</Badge>}
           </div>
           <p className="mt-0.5 truncate font-mono text-xs text-muted" title={p.manifestUrl}>{p.manifestUrl}</p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">

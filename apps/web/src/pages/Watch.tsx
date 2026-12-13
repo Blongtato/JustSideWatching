@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Gauge, Keyboard, L
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PROGRESS_SAVE_INTERVAL_MS, type EpisodeDTO, type MediaDetail, type PlaybackSourceDTO, type SeasonDTO, type StreamSessionDTO } from '@nexus/shared';
-import { NoAuthorizedSource, ProviderDiagnostics, sourceSummary, useSources } from '@/components/Sources';
+import { NoAuthorizedSource, ProviderDiagnostics, SourceReportButton, sourceSummary, useSources } from '@/components/Sources';
 import { VideoPlayer, type PlayerHandle } from '@/components/VideoPlayer';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -227,6 +227,7 @@ export default function WatchPage() {
             </select>
           </label>
         )}
+        {source && <SourceReportButton source={source} label="" className="rounded-full p-2 text-fg/80 hover:bg-fg/10 hover:text-danger" />}
         {prev && <Button size="sm" variant="ghost" icon={<ChevronLeft className="size-4" />} onClick={() => goEpisode(prev.id)}>Previous</Button>}
         {next && <Button size="sm" variant="ghost" onClick={() => goEpisode(next.id)}>Next episode<ChevronRight className="size-4" /></Button>}
         <button aria-label="Keyboard shortcuts" onClick={() => setHelp(true)} className="rounded-full p-2 hover:bg-fg/10"><Keyboard className="size-4" /></button>
@@ -283,6 +284,7 @@ export default function WatchPage() {
             <p className="mt-2 text-sm text-fg/80">{error}</p>
             {source && <p className="mt-1 text-xs text-muted">Source: {source.label}{source.providerName ? ` via ${source.providerName}` : ''} ({source.provider.toLowerCase()})</p>}
             {sources.length > 1 && <p className="mt-1 text-xs text-muted">Other sources are available from the picker at the top.</p>}
+            {source && <div className="mt-2 flex justify-center"><SourceReportButton source={source} label="Report this source" /></div>}
             <div className="mt-5 flex justify-center gap-3">
               {sourceId && <Button onClick={() => { setError(null); start.mutate(sourceId); }}>Try again</Button>}
               <ButtonLink to={`/media/${id}`} variant="secondary">Back to details</ButtonLink>

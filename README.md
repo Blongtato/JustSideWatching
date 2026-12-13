@@ -175,7 +175,7 @@ To add another provider, implement `MediaSourceProvider` (`apps/api/src/provider
 
 ## Add-on providers (Stremio protocol)
 
-Catalogs, metadata, streams and subtitles can also come from add-ons that implement the [Stremio add-on protocol](https://stremio.github.io/stremio-addon-sdk/protocol.html). Administrators install them under **Admin → Providers**. Installing one requires a licensing statement, and by default a new provider may only serve HTTP/HLS streams from hosts the administrator approves. No third-party provider is configured. The demo seed registers two CC0 demo providers served by the demo-media service (`/addon/manifest.json`, `/addon-mirror/manifest.json`).
+Catalogs, metadata, streams and subtitles can also come from add-ons that implement the [Stremio add-on protocol](https://stremio.github.io/stremio-addon-sdk/protocol.html). Administrators install them under **Admin → Providers**. Installing one requires a licensing statement, new providers serve HTTP/HLS streams from public hosts (torrent is opt-in), and members can **report** a source for an administrator to review and block. No third-party provider is configured. The demo seed registers two CC0 demo providers served by the demo-media service (`/addon/manifest.json`, `/addon-mirror/manifest.json`).
 
 Members browse provider catalogs under **Explore providers**, and search shows provider titles too. Opening a title imports it, and its details page and player then list every authorized source from every provider, de-duplicated and labelled with its characteristics. Titles without a source show **No authorized source**.
 

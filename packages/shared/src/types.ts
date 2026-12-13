@@ -322,6 +322,8 @@ export interface AddonPermissions {
   stream: boolean;
   subtitles: boolean;
   streamKinds: Array<'HTTP' | 'HLS' | 'TORRENT'>;
+  /** Accept stream URLs on any public host; problems are handled through member reports. */
+  anyStreamHost: boolean;
   /** Hosts that HTTP/HLS/subtitle URLs returned by this add-on may point at (supports *.example.org). */
   streamHosts: string[];
   /** Only administrators see sources from this provider (for testing a new provider). */
@@ -376,6 +378,8 @@ export interface AddonProviderDTO {
   lastError: string | null;
   failureCount: number;
   sourceCount: number;
+  /** Open member reports against this provider's sources. */
+  openReports: number;
   createdAt: string;
 }
 

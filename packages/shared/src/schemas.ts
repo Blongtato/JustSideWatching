@@ -142,6 +142,8 @@ export const reportCreateSchema = z.object({
 export const reportResolveSchema = z.object({
   status: z.enum(REPORT_STATUSES),
   hideContent: z.boolean().optional(),
+  /** For SOURCE reports: also disable the add-on provider that supplied the source. */
+  disableProvider: z.boolean().optional(),
 });
 
 export const subtitleTrackSchema = z.object({
@@ -179,6 +181,9 @@ export const addonPermissionsSchema = z.object({
   stream: z.boolean().default(true),
   subtitles: z.boolean().default(true),
   streamKinds: z.array(z.enum(['HTTP', 'HLS', 'TORRENT'])).max(3).default(['HTTP', 'HLS']),
+  /** Accept HTTP/HLS/subtitle URLs on any public host (private/internal addresses stay blocked). Problems are handled through member reports. */
+  anyStreamHost: z.boolean().default(true),
+  /** Used only when anyStreamHost is false: restrict URLs to these hosts. */
   streamHosts: z.array(hostPattern).max(50).default([]),
   adminOnly: z.boolean().default(false),
 });

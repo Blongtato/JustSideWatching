@@ -60,7 +60,7 @@ function warningsFor(m: AddonManifest, url: string): string[] {
   return w;
 }
 
-export function toProviderDTO(p: AddonProvider & { _count?: { sources: number } }): AddonProviderDTO {
+export function toProviderDTO(p: AddonProvider & { _count?: { sources: number } }, openReports = 0): AddonProviderDTO {
   let manifest: AddonManifest | null = null;
   try { manifest = manifestOf(p); } catch { /* stored manifest no longer valid */ }
   const settings = settingsOf(p);
@@ -73,7 +73,7 @@ export function toProviderDTO(p: AddonProvider & { _count?: { sources: number } 
     credentials: { pathConfig: !!creds?.pathConfig, headerNames: Object.keys(creds?.headers ?? {}) },
     flags: manifest ? flagsOf(manifest) : { p2p: false, adult: false, configurable: false, configurationRequired: false },
     health: p.health, lastCheckedAt: p.lastCheckedAt?.toISOString() ?? null, lastLatencyMs: p.lastLatencyMs, lastError: p.lastError,
-    failureCount: p.failureCount, sourceCount: p._count?.sources ?? 0, createdAt: p.createdAt.toISOString(),
+    failureCount: p.failureCount, sourceCount: p._count?.sources ?? 0, openReports, createdAt: p.createdAt.toISOString(),
   };
 }
 
@@ -132,8 +132,9 @@ export async function installProvider(input: AddonInstallInput, installedById: s
   const manifestUrl = normalizeManifestUrl(input.manifestUrl);
   if (await prisma.addonProvider.findUnique({ where: { manifestUrl } })) throw new AppError(409, 'PROVIDER_EXISTS', 'This provider is already installed');
   const { manifest, latencyMs } = await fetchManifest(manifestUrl, input.credentials ?? null);
-  // Torrent (P2P) streams are opt-in: the default stream kinds are HTTP and HLS only, and stream
-  // hosts start empty, so a new provider cannot make the server fetch anything until an admin approves hosts.
+  // Torrent (P2P) streams are opt-in: the default stream kinds are HTTP and HLS only. Stream URLs may
+  // use any public host by default (private/internal addresses are always refused); members report
+  // bad sources and administrators act on the reports instead of the server guessing up front.
   const permissions = addonPermissionsSchema.parse({ ...input.permissions });
   const settings = addonSettingsSchema.parse(input.settings ?? {});
   const last = await prisma.addonProvider.aggregate({ _max: { priority: true } });
@@ -158,7 +159,22 @@ export async function getProvider(id: string) {
 
 export async function listProviders(): Promise<AddonProviderDTO[]> {
   const rows = await prisma.addonProvider.findMany({ orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }], include: { _count: { select: { sources: true } } } });
-  return rows.map(toProviderDTO);
+  const counts = await openReportCounts();
+  return rows.map((p) => toProviderDTO(p, counts.get(p.id) ?? 0));
+}
+
+/** Open member reports per provider (reports target individual sources). */
+export async function openReportCounts(): Promise<Map<string, number>> {
+  const reports = await prisma.report.findMany({ where: { targetType: 'SOURCE', status: 'OPEN' }, select: { targetId: true } });
+  if (!reports.length) return new Map();
+  const sources = await prisma.mediaSource.findMany({ where: { id: { in: reports.map((r) => r.targetId) }, addonProviderId: { not: null } }, select: { id: true, addonProviderId: true } });
+  const byId = new Map(sources.map((s) => [s.id, s.addonProviderId!]));
+  const out = new Map<string, number>();
+  for (const r of reports) {
+    const pid = byId.get(r.targetId);
+    if (pid) out.set(pid, (out.get(pid) ?? 0) + 1);
+  }
+  return out;
 }
 
 export async function updateProvider(id: string, input: AddonUpdateInput): Promise<AddonProviderDTO> {

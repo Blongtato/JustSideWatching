@@ -348,8 +348,9 @@ export async function removeFromList(userId: string, id: string, mediaId: string
 
 // ─────────────── Reports ───────────────
 
-export async function createReport(reporterId: string, input: { targetType: 'USER' | 'REVIEW' | 'COMMENT' | 'LIST'; targetId: string; reason: string; details: string }) {
-  const exists = await (input.targetType === 'USER' ? prisma.user.findUnique({ where: { id: input.targetId } })
+export async function createReport(reporterId: string, input: { targetType: 'USER' | 'REVIEW' | 'COMMENT' | 'LIST' | 'SOURCE'; targetId: string; reason: string; details: string }) {
+  const exists = await (input.targetType === 'SOURCE' ? prisma.mediaSource.findUnique({ where: { id: input.targetId } })
+    : input.targetType === 'USER' ? prisma.user.findUnique({ where: { id: input.targetId } })
     : input.targetType === 'REVIEW' ? prisma.review.findUnique({ where: { id: input.targetId } })
       : input.targetType === 'COMMENT' ? prisma.comment.findUnique({ where: { id: input.targetId } })
         : prisma.customList.findUnique({ where: { id: input.targetId } }));

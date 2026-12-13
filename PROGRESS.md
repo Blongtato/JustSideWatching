@@ -14,13 +14,14 @@ Last updated: 2026-12-12
 | 6 | Follows, blocks, reviews, likes, comments, lists, feed, notifications, reports | ✅ Done |
 | 7 | Admin dashboard, responsive UI, accessibility | ✅ Done |
 | 8 | Tests, security review, documentation, CI | ✅ Done |
+| 29b | Source reporting replaces automatic stream-host blocking (member reports → admin block / disable provider) | ✅ Done |
 | 29 | Modular Stremio-compatible provider system (add-on registry, catalogs, ID mapping, source resolution, remote HLS, admin UI, CC0 demo add-ons) | ✅ Done — see [documentation/PROVIDERS.md](documentation/PROVIDERS.md) |
 
 ## Verification performed
 
 - `pnpm lint`, `pnpm typecheck` (4 packages) and `pnpm build` all pass.
 - **Unit tests:** shared 5/5, web 4/4.
-- **API integration tests:** 71/71 against PostgreSQL 16 with real FFmpeg and WebTorrent. 22 of them cover add-on providers: protocol helpers, the SSRF/timeout/size/redirect guards, admin install and permissions, encrypted credentials, catalogs, import, ID mapping, de-duplication, HTTP and remote HLS playback, re-authorization and the no-source state.
+- **API integration tests:** 72/72 against PostgreSQL 16 with real FFmpeg and WebTorrent. 22 of them cover add-on providers: protocol helpers, the SSRF/timeout/size/redirect guards, admin install and permissions, encrypted credentials, catalogs, import, ID mapping, de-duplication, HTTP and remote HLS playback, re-authorization and the no-source state.
 - **Playwright E2E:** 11/11, including the provider journey (admin health test → explore catalog → import → play → resume → no-authorized-source title).
 - Earlier E2E run: 8/8. The run used both the dev servers and the production bundles (API `dist/` + `vite preview` as a stand-in for nginx) on a freshly migrated and seeded database.
 - **Manual browser checks in Chrome:** direct MP4, HLS remux (MKV), HLS transcode (MPEG-4 AVI), HTTP provider and torrent provider all played back. Watching an episode exposes next/previous, and the torrent overlay shows live peers and download progress.

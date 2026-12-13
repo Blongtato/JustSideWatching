@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Captions, Globe, HardDrive, Play, Plug, RefreshCw, Server, ShieldOff, Volume2, Waypoints } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { PlaybackSourceDTO, SourceResolutionDTO } from '@nexus/shared';
+import { SOURCE_REPORT_REASONS, type PlaybackSourceDTO, type SourceResolutionDTO } from '@nexus/shared';
+import { ReportButton } from '@/components/Social';
 import { Button } from '@/components/ui/Button';
 import { Badge, Skeleton } from '@/components/ui/Feedback';
 import { useAuth } from '@/hooks/useAuth';
@@ -46,6 +47,14 @@ function Chip({ icon: Icon, children, title }: { icon?: typeof Globe; children: 
   );
 }
 
+/** Lets members flag a source (broken, mislabeled, unauthorized…) for administrators to review. */
+export function SourceReportButton({ source, label = 'Report', className }: { source: PlaybackSourceDTO; label?: string; className?: string }) {
+  return (
+    <ReportButton targetType="SOURCE" targetId={source.id} label={label} className={className} reasons={SOURCE_REPORT_REASONS} title="Report this source"
+      description={`“${source.label}”${source.providerName ? ` from ${source.providerName}` : ''}. An administrator reviews every report; nothing is removed automatically.`} />
+  );
+}
+
 export function SourceCard({ s, playHref }: { s: PlaybackSourceDTO; playHref?: string }) {
   const K = KIND[s.provider];
   return (
@@ -64,8 +73,13 @@ export function SourceCard({ s, playHref }: { s: PlaybackSourceDTO; playHref?: s
         {s.sizeBytes !== null && <Chip>{formatBytes(s.sizeBytes)}</Chip>}
         <Chip>{s.availability}</Chip>
       </div>
-      {s.providerName && <p className="mt-1.5 text-[11px] text-muted">via {s.providerName}{s.alsoFrom.length ? ` · also offered by ${s.alsoFrom.join(', ')}` : ''}</p>}
-      <p className="mt-0.5 line-clamp-1 text-[11px] text-muted" title={s.license}>License: {s.license}</p>
+      <div className="mt-1.5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {s.providerName && <p className="text-[11px] text-muted">via {s.providerName}{s.alsoFrom.length ? ` · also offered by ${s.alsoFrom.join(', ')}` : ''}</p>}
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-muted" title={s.license}>License: {s.license}</p>
+        </div>
+        <SourceReportButton source={s} />
+      </div>
     </li>
   );
 }

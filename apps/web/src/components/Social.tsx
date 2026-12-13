@@ -92,9 +92,13 @@ export function ActivityItem({ a }: { a: ActivityDTO }) {
   );
 }
 
-export function ReportButton({ targetType, targetId, label = 'Report' }: { targetType: ReportTarget; targetId: string; label?: string }) {
+const CONTENT_REASONS = ['Spam', 'Harassment', 'Spoilers', 'Hate speech', 'Inappropriate content', 'Other'];
+
+export function ReportButton({ targetType, targetId, label = 'Report', reasons = CONTENT_REASONS, title = 'Report content', description, className }: {
+  targetType: ReportTarget; targetId: string; label?: string; reasons?: readonly string[]; title?: string; description?: string; className?: string;
+}) {
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState('Spam');
+  const [reason, setReason] = useState(reasons[0]);
   const [details, setDetails] = useState('');
   const { user } = useAuth();
   const toast = useToast();
@@ -106,12 +110,13 @@ export function ReportButton({ targetType, targetId, label = 'Report' }: { targe
   if (!user) return null;
   return (
     <>
-      <button onClick={() => setOpen(true)} className="flex items-center gap-1 text-xs text-muted hover:text-danger"><Flag className="size-3.5" />{label}</button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Report content">
+      <button type="button" onClick={() => setOpen(true)} aria-label={label || title} className={className ?? 'flex items-center gap-1 text-xs text-muted hover:text-danger'}><Flag className="size-3.5" />{label}</button>
+      <Modal open={open} onClose={() => setOpen(false)} title={title}>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+          {description && <p className="text-sm text-muted">{description}</p>}
           <Field label="Reason">
             <select className="w-full" value={reason} onChange={(e) => setReason(e.target.value)}>
-              {['Spam', 'Harassment', 'Spoilers', 'Hate speech', 'Inappropriate content', 'Other'].map((r) => <option key={r}>{r}</option>)}
+              {reasons.map((r) => <option key={r}>{r}</option>)}
             </select>
           </Field>
           <Field label="Details (optional)"><textarea className="w-full" rows={3} maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} /></Field>

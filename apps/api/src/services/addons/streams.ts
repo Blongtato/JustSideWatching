@@ -39,12 +39,15 @@ type Classified = { ok: true; source: NormalizedSource } | { ok: false; reason: 
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 40);
 
+/** Hosts a provider's stream/subtitle URLs may use: any host ('*'), or the admin's restricted list. */
+export const streamHostsOf = (perms: AddonPermissions) => (perms.anyStreamHost ? ['*'] : perms.streamHosts);
+
 function urlAllowed(raw: string, perms: AddonPermissions): URL | null {
   try {
     const u = new URL(raw);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
     if (u.username || u.password) return null;
-    return hostMatches(u.hostname.replace(/^\[|\]$/g, ''), perms.streamHosts) ? u : null;
+    return hostMatches(u.hostname.replace(/^\[|\]$/g, ''), streamHostsOf(perms)) ? u : null;
   } catch {
     return null;
   }
@@ -58,7 +61,7 @@ export function classifyStream(s: AddonStream, perms: AddonPermissions): Classif
     filename: s.behaviorHints?.filename ?? null,
     bingeGroup: s.behaviorHints?.bingeGroup ?? null,
   };
-  const subtitles = parseSubtitles(s.subtitles).flatMap((t) => (urlAllowed(t.url, perms) ? [{ lang: t.lang, url: t.url, hosts: perms.streamHosts }] : []));
+  const subtitles = parseSubtitles(s.subtitles).flatMap((t) => (urlAllowed(t.url, perms) ? [{ lang: t.lang, url: t.url, hosts: streamHostsOf(perms) }] : []));
   const label = streamLabel(s.name, s.title ?? s.description);
 
   if (s.infoHash) {
@@ -86,7 +89,7 @@ export function classifyStream(s: AddonStream, perms: AddonPermissions): Classif
     let u: URL;
     try { u = new URL(s.url); } catch { return { ok: false, reason: 'Invalid stream URL' }; }
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return { ok: false, reason: `Unsupported stream protocol ${u.protocol.replace(':', '')}` };
-    if (!urlAllowed(s.url, perms)) return { ok: false, reason: `Stream host ${u.hostname} is not in this provider's approved stream hosts` };
+    if (!urlAllowed(s.url, perms)) return { ok: false, reason: `Stream host ${u.hostname} is outside this provider's restricted host list` };
     const hls = /\.m3u8$/i.test(u.pathname) || /\bhls\b/i.test(s.name ?? '');
     const kind = hls ? 'HLS' : 'HTTP';
     if (!perms.streamKinds.includes(kind)) return { ok: false, reason: `${kind} streams are not permitted for this provider` };
@@ -157,7 +160,7 @@ async function collectSubtitles(videoType: string, videoId: string): Promise<Arr
       if (!supportsResource(manifestOf(p), 'subtitles', videoType, videoId)) return;
       const perms = permissionsOf(p);
       const data = await getResource(p, { resource: 'subtitles', type: videoType, id: videoId });
-      for (const t of parseSubtitles(data.subtitles).slice(0, 30)) if (urlAllowed(t.url, perms)) out.push({ lang: t.lang, url: t.url, providerHosts: perms.streamHosts });
+      for (const t of parseSubtitles(data.subtitles).slice(0, 30)) if (urlAllowed(t.url, perms)) out.push({ lang: t.lang, url: t.url, providerHosts: streamHostsOf(perms) });
     } catch (err) {
       logger.debug({ providerId: p.id, err: (err as Error).message }, 'Subtitle request failed');
     }
@@ -212,16 +215,18 @@ async function runResolution(mediaId: string, episodeId: string | null): Promise
     const c = s.characteristics;
     const data = {
       provider: s.kind, label: s.label, locator: s.locator, filePath: s.filePath, mimeType: s.mimeType, quality: c.resolution, license: o.provider.license,
-      subtitles: subs as unknown as Prisma.InputJsonValue, isEnabled: true, addonProviderId: o.provider.id, allowedHosts: perms.streamHosts,
+      subtitles: subs as unknown as Prisma.InputJsonValue, isEnabled: true, addonProviderId: o.provider.id, allowedHosts: streamHostsOf(perms),
       resolution: c.resolution, audioLanguages: c.audioLanguages, subtitleLanguages: [...new Set([...c.subtitleLanguages, ...subs.map((t) => t.lang)])],
       sizeBytes: c.sizeBytes ? BigInt(c.sizeBytes) : null,
       characteristics: { codec: c.codec, hdr: c.hdr, seeders: c.seeders, variant: c.variant, filename: c.filename, bingeGroup: c.bingeGroup, alsoFrom } as Prisma.InputJsonValue,
       lastSeenAt: new Date(), isDemo: o.provider.isDemo,
     };
+    // Note: blockedByAdmin is deliberately not part of `data`, so a re-resolution never un-blocks a source.
+    const existing = await prisma.mediaSource.findUnique({ where: { mediaId_scopeKey_sourceKey: { mediaId, scopeKey, sourceKey: s.sourceKey } }, select: { blockedByAdmin: true } });
     await prisma.mediaSource.upsert({
       where: { mediaId_scopeKey_sourceKey: { mediaId, scopeKey, sourceKey: s.sourceKey } },
       create: { mediaId, episodeId, scopeKey, sourceKey: s.sourceKey, ...data },
-      update: data,
+      update: { ...data, isEnabled: !existing?.blockedByAdmin },
     });
   }
 
@@ -263,7 +268,7 @@ const resRank = (r: string | null) => (r && RES_ORDER.includes(r) ? RES_ORDER.in
 /** Playable sources for a title or episode, visible to this viewer, best first. */
 export async function listPlayableSources(mediaId: string, episodeId: string | null, isAdmin: boolean): Promise<PlaybackSourceDTO[]> {
   const rows = await prisma.mediaSource.findMany({
-    where: { mediaId, episodeId, isEnabled: true },
+    where: { mediaId, episodeId, isEnabled: true, blockedByAdmin: false },
     include: { addonProvider: { select: { id: true, name: true, priority: true, enabled: true, permissions: true } } },
     take: 300,
   });
@@ -315,6 +320,7 @@ export async function resolveSources(mediaId: string, opts: { episodeId?: string
  * Returns the source with its current host allow-list.
  */
 export async function authorizeAddonSource(source: MediaSource, userId: string): Promise<{ ok: true; source: MediaSource } | { ok: false; reason: string }> {
+  if (source.blockedByAdmin) return { ok: false, reason: 'An administrator blocked this source' };
   if (!source.addonProviderId) return { ok: true, source };
   const p = await prisma.addonProvider.findUnique({ where: { id: source.addonProviderId } });
   if (!p || !p.enabled) return { ok: false, reason: 'The provider for this source is disabled' };
@@ -327,7 +333,7 @@ export async function authorizeAddonSource(source: MediaSource, userId: string):
     if (u?.role !== 'ADMIN') return { ok: false, reason: 'This provider is limited to administrators' };
   }
   if (source.provider === 'HTTP' || source.provider === 'HLS') {
-    if (!urlAllowed(source.locator, perms)) return { ok: false, reason: 'The stream host is no longer approved for this provider' };
+    if (!urlAllowed(source.locator, perms)) return { ok: false, reason: 'The stream host is no longer allowed for this provider' };
   }
-  return { ok: true, source: { ...source, allowedHosts: perms.streamHosts } };
+  return { ok: true, source: { ...source, allowedHosts: streamHostsOf(perms) } };
 }

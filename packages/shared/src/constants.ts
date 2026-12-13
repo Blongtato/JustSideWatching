@@ -42,8 +42,11 @@ export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 export const NOTIFICATION_TYPES = ['NEW_FOLLOWER', 'REVIEW_LIKE', 'REVIEW_COMMENT', 'NEW_EPISODE', 'SOCIAL', 'SYSTEM'] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
-export const REPORT_TARGETS = ['USER', 'REVIEW', 'COMMENT', 'LIST'] as const;
+export const REPORT_TARGETS = ['USER', 'REVIEW', 'COMMENT', 'LIST', 'SOURCE'] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
+
+/** Reasons members can give when reporting a playback source. */
+export const SOURCE_REPORT_REASONS = ['Does not play', 'Wrong title or episode', 'Wrong language or subtitles', 'Poor or mislabeled quality', 'Unauthorized or infringing content', 'Harmful or malicious', 'Other'] as const;
 
 export const REPORT_STATUSES = ['OPEN', 'RESOLVED', 'DISMISSED'] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
