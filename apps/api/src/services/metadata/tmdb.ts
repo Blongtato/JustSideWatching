@@ -1,6 +1,7 @@
 import { fetch } from 'undici';
+import type { WatchOffer, WatchService } from '@nexus/shared';
 import { config } from '../../lib/config.js';
-import { unavailable } from '../../lib/errors.js';
+import { notFound, unavailable } from '../../lib/errors.js';
 import { cached } from './cache.js';
 import type { NormalizedMedia } from './types.js';
 
@@ -19,6 +20,7 @@ async function tmdb<T = any>(pathname: string, params: Record<string, string | n
   return cached(key, async () => {
     const res = await fetch(url, { headers: { accept: 'application/json', ...(config.TMDB_READ_TOKEN ? { authorization: `Bearer ${config.TMDB_READ_TOKEN}` } : {}) }, signal: AbortSignal.timeout(15_000) });
     if (res.status === 429) throw unavailable('TMDB rate limit reached, try again later', 'PROVIDER_RATE_LIMITED');
+    if (res.status === 404) throw notFound('TMDB title');
     if (!res.ok) throw unavailable(`TMDB request failed with HTTP ${res.status}`, 'PROVIDER_ERROR');
     return (await res.json()) as T;
   });
@@ -48,13 +50,14 @@ function status(s?: string): NormalizedMedia['status'] {
 }
 
 export async function tmdbDetails(kind: 'movie' | 'tv', id: string | number, withEpisodes = true): Promise<NormalizedMedia> {
-  const d = await tmdb(`/${kind}/${id}`, { append_to_response: kind === 'movie' ? 'credits,videos,alternative_titles,release_dates' : 'credits,videos,alternative_titles,content_ratings' });
+  const d = await tmdb(`/${kind}/${id}`, { append_to_response: kind === 'movie' ? 'credits,videos,alternative_titles,release_dates' : 'credits,videos,alternative_titles,content_ratings,external_ids' });
   const anime = isAnime(d);
+  const imdbId = d.imdb_id || d.external_ids?.imdb_id; // TV titles only carry it in external_ids
   const alt: string[] = (d.alternative_titles?.titles ?? d.alternative_titles?.results ?? []).map((t: any) => t.title).filter(Boolean).slice(0, 15);
   const base: NormalizedMedia = {
     provider: 'TMDB',
     externalId: `${kind}:${d.id}`,
-    otherIds: d.imdb_id ? [{ provider: 'IMDB', externalId: d.imdb_id }] : [],
+    otherIds: imdbId ? [{ provider: 'IMDB', externalId: imdbId }] : [],
     type: kind === 'movie' ? (anime ? 'ANIME_FILM' : 'MOVIE') : anime ? 'ANIME_SERIES' : 'TV',
     title: d.title ?? d.name,
     originalTitle: d.original_title ?? d.original_name ?? null,
@@ -103,4 +106,31 @@ export async function tmdbTrending(kind: 'movie' | 'tv', page = 1): Promise<Arra
 export async function tmdbSearch(query: string, page = 1): Promise<Array<{ kind: 'movie' | 'tv'; id: number }>> {
   const r = await tmdb('/search/multi', { query, page, include_adult: 'false' });
   return (r.results ?? []).filter((x: any) => x.media_type === 'movie' || x.media_type === 'tv').map((x: any) => ({ kind: x.media_type, id: x.id }));
+}
+
+/** Search results as TMDB lists them (no detail requests), optionally limited to one kind. */
+export async function tmdbSearchItems(query: string, kind?: 'movie' | 'tv', page = 1): Promise<Array<{ kind: 'movie' | 'tv'; id: number; title: string; year: number | null; posterUrl: string | null }>> {
+  const r = await tmdb(`/search/${kind ?? 'multi'}`, { query, page, include_adult: 'false' });
+  return (r.results ?? []).map((x: any) => ({ ...x, media_type: kind ?? x.media_type })).filter((x: any) => x.media_type === 'movie' || x.media_type === 'tv').map((x: any) => ({
+    kind: x.media_type, id: x.id, title: x.title ?? x.name, year: date(x.release_date || x.first_air_date)?.getUTCFullYear() ?? null, posterUrl: img(x.poster_path, 'w500'),
+  }));
+}
+
+export interface TmdbRef { kind: 'movie' | 'tv'; id: number }
+
+export async function tmdbFindByImdb(imdbId: string, kind: TmdbRef['kind']): Promise<TmdbRef | null> {
+  const r = await tmdb(`/find/${encodeURIComponent(imdbId)}`, { external_source: 'imdb_id' });
+  const hit = r[`${kind}_results`]?.[0];
+  return hit ? { kind, id: hit.id } : null;
+}
+
+const OFFERS: Array<[string, WatchOffer]> = [['flatrate', 'stream'], ['free', 'free'], ['ads', 'ads'], ['rent', 'rent'], ['buy', 'buy']];
+
+/** Licensed services per country. TMDB links to its own page for the title, not to each service. */
+export async function tmdbWatchProviders(ref: TmdbRef): Promise<Record<string, { link: string | null; services: WatchService[] }>> {
+  const r = await tmdb(`/${ref.kind}/${ref.id}/watch/providers`);
+  return Object.fromEntries(Object.entries<any>(r.results ?? {}).map(([country, c]) => [country, {
+    link: typeof c.link === 'string' && c.link.startsWith('https://www.themoviedb.org/') ? c.link : null,
+    services: OFFERS.flatMap(([key, offer]) => (c[key] ?? []).map((p: any): WatchService => ({ name: p.provider_name, logoUrl: img(p.logo_path, 'w92'), offer }))),
+  }]));
 }

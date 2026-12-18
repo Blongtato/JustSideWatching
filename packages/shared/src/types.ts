@@ -421,3 +421,46 @@ export interface AddonTestResultDTO {
   manifestVersion: string | null;
   checks: Array<{ name: string; ok: boolean; detail: string }>;
 }
+
+/** A title from a live TMDB / AniList search (not necessarily in the local catalog). */
+export interface MetadataSearchResult {
+  id: string;
+  title: string;
+  year: number | null;
+  mediaType: 'movie' | 'tv' | 'anime';
+  posterUrl: string | null;
+  /** TMDB search results carry no IMDb ID; it is filled in by the details endpoint. */
+  externalIds: { tmdbId: string | null; imdbId: string | null; anilistId: string | null };
+}
+
+export interface MetadataDetails extends MetadataSearchResult {
+  originalTitle: string | null;
+  synopsis: string;
+  backdropUrl: string | null;
+  trailerUrl: string | null;
+  genres: string[];
+  status: string;
+  releaseDate: string | null;
+  runtimeMinutes: number | null;
+  contentRating: string | null;
+  episodeCount: number;
+  seasons: Array<{
+    number: number;
+    title: string;
+    airDate: string | null;
+    episodeCount: number;
+    episodes: Array<{ number: number; title: string; synopsis: string; runtimeMinutes: number | null; airDate: string | null }>;
+  }>;
+}
+
+export type WatchOffer = 'stream' | 'free' | 'ads' | 'rent' | 'buy';
+export interface WatchService { name: string; logoUrl: string | null; offer: WatchOffer }
+/** Where a title can be watched legally in one country. */
+export interface WatchOptions {
+  country: string;
+  /** Countries that have any listing for this title. */
+  countries: string[];
+  /** TMDB page with links to each service. */
+  link: string | null;
+  services: WatchService[];
+}

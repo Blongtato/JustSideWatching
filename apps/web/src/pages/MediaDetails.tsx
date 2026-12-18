@@ -8,6 +8,7 @@ import { Poster } from '@/components/MediaCard';
 import { MediaRow } from '@/components/MediaRow';
 import { ReviewCard, ReviewForm } from '@/components/Social';
 import { SourceList, useSources } from '@/components/Sources';
+import { WatchOptions } from '@/components/WatchOptions';
 import { Button } from '@/components/ui/Button';
 import { Badge, EmptyState, ErrorState, Skeleton, Spinner } from '@/components/ui/Feedback';
 import { Avatar, Pagination, RatingBadge, RatingInput } from '@/components/ui/Misc';
@@ -185,6 +186,7 @@ export default function MediaDetailsPage() {
           <Reviews media={m} />
         </div>
         <aside className="space-y-8">
+          <WatchOptions key={m.id} mediaId={m.id} />
           <section className="rounded-xl border border-line bg-surface p-4">
             <h2 className="font-semibold mb-3">Playback sources</h2>
             {series ? (

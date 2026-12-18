@@ -270,3 +270,16 @@ export const syncRequestSchema = z.object({
   mediaType: z.enum(['movie', 'tv']).optional(),
 });
 export type SyncRequest = z.infer<typeof syncRequestSchema>;
+
+export const metadataTypeSchema = z.enum(['movie', 'tv', 'anime']);
+export type MetadataType = z.infer<typeof metadataTypeSchema>;
+export const metadataSearchQuerySchema = z.object({
+  q: trimmed(1, 120),
+  type: metadataTypeSchema.optional(),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+});
+/** `id` is a TMDB ID for movies and TV, and an AniList ID for anime. */
+export const metadataDetailsParamsSchema = z.object({ type: metadataTypeSchema, id: z.coerce.number().int().positive().max(2_147_483_647) });
+
+/** ISO 3166-1 alpha-2 country code. */
+export const watchOptionsQuerySchema = z.object({ country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, 'Use a two-letter country code').default('US') });

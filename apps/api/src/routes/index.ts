@@ -3,6 +3,7 @@ import * as addons from '../controllers/addons.js';
 import * as admin from '../controllers/admin.js';
 import * as catalog from '../controllers/catalog.js';
 import * as library from '../controllers/library.js';
+import * as metadata from '../controllers/metadata.js';
 import * as social from '../controllers/social.js';
 import * as stream from '../controllers/stream.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
@@ -24,6 +25,7 @@ media.get('/languages', catalog.languages);
 media.get('/:id', catalog.detail);
 media.get('/:id/sources', addons.sources);
 media.get('/:id/similar', catalog.similar);
+media.get('/:id/watch-options', metadata.watchOptions);
 media.get('/:id/friends', catalog.friends);
 media.get('/:id/reviews', catalog.reviews);
 media.put('/:id/rating', requireAuth, writeLimiter, catalog.rate);
@@ -42,6 +44,10 @@ providerRoutes.get('/catalogs/:providerId', addons.browse);
 providerRoutes.get('/search', addons.search);
 providerRoutes.post('/import', requireAuth, writeLimiter, addons.importTitle);
 api.use('/providers', providerRoutes);
+
+// Live TMDB / AniList lookups (signed-in only: they spend the server's API quota)
+api.get('/metadata/search', requireAuth, metadata.search);
+api.get('/metadata/details/:type/:id', requireAuth, metadata.details);
 
 // Playback
 api.get('/sources', stream.listSources);

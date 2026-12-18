@@ -26,11 +26,14 @@ Base path: `/api/v1`. Interactive docs: **`/api/docs`** (Swagger UI). Machine-re
 | | `GET /media/genres`, `GET /media/languages` | – | Filter options |
 | | `GET /media/:id` | optional | Details, seasons, sanitized sources, member rating, `userState` |
 | | `GET /media/:id/similar` | – | Similar titles |
+| | `GET /media/:id/watch-options?country=US` | – | Licensed services that stream, rent or sell the title in a country (TMDB watch providers, data by JustWatch) |
 | | `GET /media/:id/friends` | user | People you follow who watched the title (privacy-aware) |
 | | `GET /media/:id/reviews` | optional | Reviews (`sort=recent\|popular`) |
 | | `PUT/DELETE /media/:id/rating` | user | Rate 1–10 |
 | **search** | `GET /search` | optional | Titles and people (`scope=all\|media\|users` plus catalog filters) |
 | | `GET /search/suggest?q=` | optional | Typeahead suggestions |
+| | `GET /metadata/search?q=&type=movie\|tv\|anime&page=` | user | Live TMDB / AniList search with external IDs (`type` optional) |
+| | `GET /metadata/details/:type/:id` | user | Live synopsis, seasons, episode count and release data by TMDB ID (movie, tv) or AniList ID (anime) |
 | **seasons** | `GET /seasons/:id/episodes` | optional | Episodes with availability and your progress |
 | **episodes** | `GET /episodes/:id` | optional | Episode, sources, previous/next |
 | **sources** | `GET /sources?mediaId=&episodeId=` | – | Sanitized server-configured playback sources |

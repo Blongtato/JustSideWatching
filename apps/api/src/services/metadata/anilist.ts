@@ -1,6 +1,6 @@
 import { fetch } from 'undici';
 import { config } from '../../lib/config.js';
-import { unavailable } from '../../lib/errors.js';
+import { notFound, unavailable } from '../../lib/errors.js';
 import { cached } from './cache.js';
 import type { NormalizedMedia } from './types.js';
 
@@ -23,6 +23,7 @@ async function gql<T = any>(query: string, variables: Record<string, unknown>): 
   return cached(`anilist:${query.length}:${JSON.stringify(variables)}`, async () => {
     const res = await fetch(ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(15_000) });
     if (res.status === 429) throw unavailable('AniList rate limit reached, try again later', 'PROVIDER_RATE_LIMITED');
+    if (res.status === 404) throw notFound('AniList title');
     const body = (await res.json()) as { data?: T; errors?: Array<{ message: string }> };
     if (!res.ok || body.errors?.length) throw unavailable(`AniList request failed: ${body.errors?.[0]?.message ?? res.status}`, 'PROVIDER_ERROR');
     return body.data as T;
@@ -93,6 +94,6 @@ export async function anilistSearch(search: string, page = 1): Promise<Normalize
 
 export async function anilistById(id: number): Promise<NormalizedMedia> {
   const data = await gql(`query ($id: Int) { Media(id: $id, type: ANIME) { ${FIELDS} } }`, { id });
-  if (!data.Media || data.Media.isAdult) throw unavailable('AniList title not found', 'PROVIDER_ERROR');
+  if (!data.Media || data.Media.isAdult) throw notFound('AniList title');
   return normalizeAniList(data.Media);
 }
