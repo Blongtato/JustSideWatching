@@ -34,6 +34,8 @@ export class TorrentMediaProvider implements MediaSourceProvider {
   readonly kind = 'TORRENT' as const;
   private client: WTClient | null = null;
   private active = new Map<string, ActiveTorrent>();
+  /** Torrents still being added, so concurrent starts share one attempt (and one data directory). */
+  private pending = new Map<string, Promise<ActiveTorrent>>();
   private sessions = new Map<string, TorrentSession>();
 
   private async getClient(): Promise<WTClient> {
@@ -138,24 +140,30 @@ export class TorrentMediaProvider implements MediaSourceProvider {
   private async addTorrent(source: MediaSource): Promise<ActiveTorrent> {
     const client = await this.getClient();
     const parsed = await this.sanitize(await this.parse(source));
-    const existing = this.active.get(parsed.infoHash);
+    const existing = this.active.get(parsed.infoHash) ?? this.pending.get(parsed.infoHash);
     if (existing) return existing;
+    const adding = this.openTorrent(client, parsed).finally(() => this.pending.delete(parsed.infoHash));
+    this.pending.set(parsed.infoHash, adding);
+    return adding;
+  }
+
+  private async openTorrent(client: WTClient, parsed: any): Promise<ActiveTorrent> {
     const dir = path.join(config.STORAGE_DIR, 'torrents', parsed.infoHash);
     await mkdir(dir, { recursive: true });
-    const torrent: WTTorrent = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        t.destroy?.();
-        reject(new Error('Timed out fetching torrent metadata — no reachable peers'));
-      }, config.TORRENT_METADATA_TIMEOUT_SECONDS * 1000);
-      const t = client.add(parsed, { path: dir, deselect: true, uploads: config.TORRENT_SEED_ENABLED ? 4 : false, maxWebConns: 4 });
-      this.disableUploads(t);
-      t.once('error', (err: Error) => { clearTimeout(timer); reject(err); });
-      const onMeta = () => { clearTimeout(timer); resolve(t); };
-      if (t.metadata) onMeta(); else t.once('metadata', onMeta);
-    });
-    if (torrent.length > config.TORRENT_MAX_SIZE_MB * 1024 * 1024) {
-      torrent.destroy({ destroyStore: true });
-      throw new Error('Torrent exceeds TORRENT_MAX_SIZE_MB');
+    let torrent: WTTorrent;
+    try {
+      torrent = client.add(parsed, { path: dir, deselect: true, uploads: config.TORRENT_SEED_ENABLED ? 4 : false, maxWebConns: 4 });
+      this.disableUploads(torrent);
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Timed out fetching torrent metadata — no reachable peers')), config.TORRENT_METADATA_TIMEOUT_SECONDS * 1000);
+        torrent.once('error', (err: Error) => { clearTimeout(timer); reject(err); });
+        const onMeta = () => { clearTimeout(timer); resolve(); };
+        if (torrent.metadata) onMeta(); else torrent.once('metadata', onMeta);
+      });
+      if (torrent.length > config.TORRENT_MAX_SIZE_MB * 1024 * 1024) throw new Error('Torrent exceeds TORRENT_MAX_SIZE_MB');
+    } catch (err) {
+      await this.discard(torrent, dir);
+      throw err;
     }
     torrent.on('error', (err: Error) => {
       logger.warn({ infoHash: parsed.infoHash, err: err.message }, 'Torrent error');
@@ -165,6 +173,13 @@ export class TorrentMediaProvider implements MediaSourceProvider {
     const entry: ActiveTorrent = { torrent, refs: new Set<string>(), dir };
     this.active.set(parsed.infoHash, entry);
     return entry;
+  }
+
+  /** Destroys a torrent and deletes its data directory. */
+  private async discard(torrent: WTTorrent | undefined, dir: string) {
+    // WebTorrent never calls back when the torrent is already destroyed (e.g. after an error).
+    if (torrent && !torrent.destroyed) await new Promise<void>((resolve) => torrent.destroy({ destroyStore: true }, () => resolve()));
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 
   async getMetadata(source: MediaSource): Promise<SourceMetadata> {
@@ -219,8 +234,7 @@ export class TorrentMediaProvider implements MediaSourceProvider {
     const at = this.active.get(infoHash);
     if (!at || at.refs.size) return;
     this.active.delete(infoHash);
-    await new Promise<void>((resolve) => at.torrent.destroy({ destroyStore: true }, () => resolve()));
-    await rm(at.dir, { recursive: true, force: true }).catch(() => {});
+    await this.discard(at.torrent, at.dir);
   }
 
   async stopSession(sessionId: string): Promise<void> {
@@ -233,7 +247,7 @@ export class TorrentMediaProvider implements MediaSourceProvider {
   }
 
   activeInfoHashes(): string[] {
-    return [...this.active.keys()];
+    return [...this.active.keys(), ...this.pending.keys()];
   }
 
   async shutdown() {

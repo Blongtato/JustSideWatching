@@ -68,4 +68,27 @@ describe('TorrentMediaProvider', () => {
     expect(hashDirs.some((d) => existsSync(d))).toBe(false);
     await p.shutdown();
   }, 60_000);
+
+  it('removes the data directory when no peers are found, and shares one attempt between concurrent starts', async () => {
+    const p = new TorrentMediaProvider();
+    const infoHash = 'a'.repeat(40);
+    const dir = path.join(config.STORAGE_DIR, 'torrents', infoHash);
+    const unreachable = { ...(source() as object), locator: `magnet:?xt=urn:btih:${infoHash}`, filePath: null } as never;
+    const timeout = config.TORRENT_METADATA_TIMEOUT_SECONDS;
+    config.TORRENT_METADATA_TIMEOUT_SECONDS = 1;
+    try {
+      const starts = Promise.allSettled([p.startSession('t2', unreachable), p.startSession('t3', unreachable)]);
+      await expect.poll(() => existsSync(dir)).toBe(true);
+      expect(p.activeInfoHashes()).toEqual([infoHash]);
+      for (const r of await starts) expect(r).toMatchObject({ status: 'rejected', reason: { message: expect.stringContaining('no reachable peers') } });
+      expect(existsSync(dir)).toBe(false);
+      expect(p.activeInfoHashes()).toEqual([]);
+      // A failed attempt does not stop the same torrent from being tried again.
+      await expect(p.startSession('t4', unreachable)).rejects.toThrow('no reachable peers');
+      expect(existsSync(dir)).toBe(false);
+    } finally {
+      config.TORRENT_METADATA_TIMEOUT_SECONDS = timeout;
+      await p.shutdown();
+    }
+  });
 });
