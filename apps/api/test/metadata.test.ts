@@ -100,7 +100,7 @@ describe('where to watch', () => {
       const us = await options(m.id);
       expect(us.status).toBe(200);
       expect(us.body.data).toEqual({
-        country: 'US', countries: ['GB', 'US'], link: US.link,
+        country: 'US', matched: true, countries: ['GB', 'US'], link: US.link,
         services: [{ name: 'Example+', logoUrl: 'https://image.tmdb.org/t/p/w92/e.jpg', offer: 'stream' }, { name: 'Example Store', logoUrl: null, offer: 'rent' }],
       });
       // Served from the cache; links to other hosts are dropped.
@@ -119,10 +119,39 @@ describe('where to watch', () => {
     } finally { await prisma.media.delete({ where: { id: m.id } }); }
   });
 
+  describe('anime without a TMDB or IMDb ID', () => {
+    const anilistOnly = (data: object) => prisma.media.create({ data: { type: 'ANIME_SERIES', title: 'Robo x Robo (2011)', originalTitle: 'ロボ×ロボ (2011)', alternativeTitles: ['Other Show'], originalLanguage: 'ja', releaseYear: 2011, synopsis: '', searchText: 'robo', externalIds: { create: [{ provider: 'ANILIST', externalId: '99000077' }] }, ...data } });
+    const hit = (id: number, over = {}) => ({ id, name: 'Robo x Robo', original_name: 'ロボ×ロボ', first_air_date: '2011-10-02', original_language: 'ja', genre_ids: [16], ...over });
+    const check = async (data: object, ...searches: object[][]) => {
+      for (const results of searches) tmdb('/search/tv', 200, { results });
+      const m = await anilistOnly(data);
+      try { return (await options(m.id)).body.data; } finally { await prisma.media.delete({ where: { id: m.id } }); }
+    };
+
+    it('picks the right version by title and year', async () => {
+      tmdb('/tv/2/watch/providers', 200, { results: { US } });
+      const d = await check({}, [hit(1, { first_air_date: '1999-10-16' }), hit(2), hit(3, { first_air_date: '2012-01-01' })]);
+      expect(d).toMatchObject({ matched: true, link: US.link });
+      expect(d.services).toHaveLength(2);
+    });
+
+    it('matches on the Japanese title when the English one differs', async () => {
+      tmdb('/tv/4/watch/providers', 200, { results: { US } });
+      expect((await check({ title: 'Robots (2011)' }, [], [hit(4)])).matched).toBe(true);
+    });
+
+    it('rejects live action, other titles, alternative names and ambiguous results', async () => {
+      const wrong = [hit(5, { genre_ids: [18] }), hit(6, { original_language: 'en' }), hit(7, { name: 'Robo x Robo 2', original_name: 'ロボ×ロボ2' }), hit(8, { name: 'Other Show', original_name: 'Other Show' }), hit(9, { first_air_date: '' })];
+      expect(await check({}, wrong, wrong)).toEqual({ country: 'US', matched: false, countries: [], link: null, services: [] });
+      await prisma.metadataCache.deleteMany({ where: { key: { startsWith: 'tmdb:' } } });
+      expect((await check({}, [hit(10), hit(11)])).matched).toBe(false);
+    });
+  });
+
   it('returns no options without a usable ID, and 404 for unknown titles', async () => {
     const m = await title([]);
     try {
-      expect((await options(m.id)).body.data).toEqual({ country: 'US', countries: [], link: null, services: [] });
+      expect((await options(m.id)).body.data).toEqual({ country: 'US', matched: false, countries: [], link: null, services: [] });
     } finally { await prisma.media.delete({ where: { id: m.id } }); }
     expect((await options('00000000-0000-4000-8000-000000000000')).status).toBe(404);
   });

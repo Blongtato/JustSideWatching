@@ -458,6 +458,8 @@ export interface WatchService { name: string; logoUrl: string | null; offer: Wat
 /** Where a title can be watched legally in one country. */
 export interface WatchOptions {
   country: string;
+  /** False when the title could not be identified on TMDB, so availability is unknown. */
+  matched: boolean;
   /** Countries that have any listing for this title. */
   countries: string[];
   /** TMDB page with links to each service. */

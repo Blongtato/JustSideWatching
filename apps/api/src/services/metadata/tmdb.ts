@@ -108,11 +108,14 @@ export async function tmdbSearch(query: string, page = 1): Promise<Array<{ kind:
   return (r.results ?? []).filter((x: any) => x.media_type === 'movie' || x.media_type === 'tv').map((x: any) => ({ kind: x.media_type, id: x.id }));
 }
 
+export interface TmdbSearchItem { kind: 'movie' | 'tv'; id: number; title: string; originalTitle: string | null; year: number | null; posterUrl: string | null; originalLanguage: string | null; animated: boolean }
+
 /** Search results as TMDB lists them (no detail requests), optionally limited to one kind. */
-export async function tmdbSearchItems(query: string, kind?: 'movie' | 'tv', page = 1): Promise<Array<{ kind: 'movie' | 'tv'; id: number; title: string; year: number | null; posterUrl: string | null }>> {
+export async function tmdbSearchItems(query: string, kind?: 'movie' | 'tv', page = 1): Promise<TmdbSearchItem[]> {
   const r = await tmdb(`/search/${kind ?? 'multi'}`, { query, page, include_adult: 'false' });
   return (r.results ?? []).map((x: any) => ({ ...x, media_type: kind ?? x.media_type })).filter((x: any) => x.media_type === 'movie' || x.media_type === 'tv').map((x: any) => ({
     kind: x.media_type, id: x.id, title: x.title ?? x.name, year: date(x.release_date || x.first_air_date)?.getUTCFullYear() ?? null, posterUrl: img(x.poster_path, 'w500'),
+    originalTitle: x.original_title ?? x.original_name ?? null, originalLanguage: x.original_language ?? null, animated: (x.genre_ids ?? []).includes(16),
   }));
 }
 

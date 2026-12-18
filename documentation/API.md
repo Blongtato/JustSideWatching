@@ -26,7 +26,7 @@ Base path: `/api/v1`. Interactive docs: **`/api/docs`** (Swagger UI). Machine-re
 | | `GET /media/genres`, `GET /media/languages` | – | Filter options |
 | | `GET /media/:id` | optional | Details, seasons, sanitized sources, member rating, `userState` |
 | | `GET /media/:id/similar` | – | Similar titles |
-| | `GET /media/:id/watch-options?country=US` | – | Licensed services that stream, rent or sell the title in a country (TMDB watch providers, data by JustWatch) |
+| | `GET /media/:id/watch-options?country=US` | – | Licensed services that stream, rent or sell the title in a country (TMDB watch providers, data by JustWatch). `matched` is false when the title could not be identified on TMDB |
 | | `GET /media/:id/friends` | user | People you follow who watched the title (privacy-aware) |
 | | `GET /media/:id/reviews` | optional | Reviews (`sort=recent\|popular`) |
 | | `PUT/DELETE /media/:id/rating` | user | Rate 1–10 |

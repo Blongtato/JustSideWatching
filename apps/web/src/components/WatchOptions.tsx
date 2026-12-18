@@ -25,7 +25,7 @@ export function WatchOptions({ mediaId }: { mediaId: string }) {
     retry: false,
   });
   if (!q.data) return null;
-  const { link, services, countries } = q.data;
+  const { link, services, countries, matched } = q.data;
   const options = [...new Set([country, ...countries])].map((c) => [c, countryName(c)] as const).sort((a, b) => a[1].localeCompare(b[1]));
   return (
     <section aria-labelledby="where-h" className="rounded-xl border border-line bg-surface p-4 text-sm">
@@ -37,7 +37,8 @@ export function WatchOptions({ mediaId }: { mediaId: string }) {
           </select>
         )}
       </div>
-      {services.length === 0 && <p className="text-muted">No streaming, rental or purchase options are listed{countries.length ? ` for ${countryName(country)}` : ''}.</p>}
+      {!matched && <p className="text-muted">We couldn’t look this title up, so it may still be available on a streaming service.</p>}
+      {matched && services.length === 0 && <p className="text-muted">No streaming, rental or purchase options are listed{countries.length ? ` for ${countryName(country)}` : ''}.</p>}
       <dl className="space-y-3">
         {OFFERS.map(([offer, label]) => {
           const list = services.filter((s) => s.offer === offer);
