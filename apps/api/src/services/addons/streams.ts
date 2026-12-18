@@ -221,12 +221,10 @@ async function runResolution(mediaId: string, episodeId: string | null): Promise
       characteristics: { codec: c.codec, hdr: c.hdr, seeders: c.seeders, variant: c.variant, filename: c.filename, bingeGroup: c.bingeGroup, alsoFrom } as Prisma.InputJsonValue,
       lastSeenAt: new Date(), isDemo: o.provider.isDemo,
     };
-    // Note: blockedByAdmin is deliberately not part of `data`, so a re-resolution never un-blocks a source.
-    const existing = await prisma.mediaSource.findUnique({ where: { mediaId_scopeKey_sourceKey: { mediaId, scopeKey, sourceKey: s.sourceKey } }, select: { blockedByAdmin: true } });
     await prisma.mediaSource.upsert({
       where: { mediaId_scopeKey_sourceKey: { mediaId, scopeKey, sourceKey: s.sourceKey } },
       create: { mediaId, episodeId, scopeKey, sourceKey: s.sourceKey, ...data },
-      update: { ...data, isEnabled: !existing?.blockedByAdmin },
+      update: data,
     });
   }
 
@@ -268,7 +266,7 @@ const resRank = (r: string | null) => (r && RES_ORDER.includes(r) ? RES_ORDER.in
 /** Playable sources for a title or episode, visible to this viewer, best first. */
 export async function listPlayableSources(mediaId: string, episodeId: string | null, isAdmin: boolean): Promise<PlaybackSourceDTO[]> {
   const rows = await prisma.mediaSource.findMany({
-    where: { mediaId, episodeId, isEnabled: true, blockedByAdmin: false },
+    where: { mediaId, episodeId, isEnabled: true },
     include: { addonProvider: { select: { id: true, name: true, priority: true, enabled: true, permissions: true } } },
     take: 300,
   });
@@ -320,7 +318,6 @@ export async function resolveSources(mediaId: string, opts: { episodeId?: string
  * Returns the source with its current host allow-list.
  */
 export async function authorizeAddonSource(source: MediaSource, userId: string): Promise<{ ok: true; source: MediaSource } | { ok: false; reason: string }> {
-  if (source.blockedByAdmin) return { ok: false, reason: 'An administrator blocked this source' };
   if (!source.addonProviderId) return { ok: true, source };
   const p = await prisma.addonProvider.findUnique({ where: { id: source.addonProviderId } });
   if (!p || !p.enabled) return { ok: false, reason: 'The provider for this source is disabled' };

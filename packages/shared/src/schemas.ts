@@ -142,8 +142,6 @@ export const reportCreateSchema = z.object({
 export const reportResolveSchema = z.object({
   status: z.enum(REPORT_STATUSES),
   hideContent: z.boolean().optional(),
-  /** For SOURCE reports: also disable the add-on provider that supplied the source. */
-  disableProvider: z.boolean().optional(),
 });
 
 export const subtitleTrackSchema = z.object({

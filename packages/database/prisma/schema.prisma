@@ -422,8 +422,6 @@ model MediaSource {
   // Parsed descriptive characteristics: codec, hdr, seeders, variant (sub/dub), alsoFrom, filename.
   characteristics   Json     @default("{}")
   lastSeenAt        DateTime?
-  // Set when an administrator blocks the source (e.g. after a member report). Re-resolution never re-enables it.
-  blockedByAdmin    Boolean  @default(false)
 
   media         Media              @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   episode       Episode?           @relation(fields: [episodeId], references: [id], onDelete: Cascade)

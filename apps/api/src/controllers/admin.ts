@@ -8,7 +8,6 @@ import { config } from '../lib/config.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { created, ok, paginationMeta, param, parse, userId } from '../lib/http.js';
 import { mediaSummaryInclude, toMediaSummary, toUserSummary, userSummarySelect } from '../lib/mappers.js';
-import { updateProvider } from '../services/addons/registry.js';
 import { enqueueSync, providerStatus } from '../services/metadata/sync.js';
 import { buildSearchText } from '../services/metadata/sync.js';
 import * as manager from '../stream/manager.js';
@@ -117,8 +116,7 @@ export async function createSource(req: Request, res: Response) {
 
 export async function updateSource(req: Request, res: Response) {
   const input = parse(sourceUpdateSchema, req.body);
-  // Re-enabling a source also lifts an administrator block from a member report.
-  const s = await prisma.mediaSource.update({ where: { id: param(req, 'id') }, data: { ...input, subtitles: input.subtitles, ...(input.isEnabled === true ? { blockedByAdmin: false } : {}) } });
+  const s = await prisma.mediaSource.update({ where: { id: param(req, 'id') }, data: { ...input, subtitles: input.subtitles } });
   ok(res, s);
 }
 
@@ -174,12 +172,12 @@ export async function reports(req: Request, res: Response) {
     if (r.targetType === 'SOURCE') {
       const s = await prisma.mediaSource.findUnique({
         where: { id: r.targetId },
-        select: { id: true, label: true, provider: true, isEnabled: true, blockedByAdmin: true, mediaId: true, media: { select: { title: true } }, episode: { select: { number: true, season: { select: { number: true } } } }, addonProvider: { select: { id: true, name: true, enabled: true } } },
+        select: { id: true, label: true, provider: true, isEnabled: true, mediaId: true, media: { select: { title: true } }, episode: { select: { number: true, season: { select: { number: true } } } }, addonProvider: { select: { id: true, name: true, enabled: true } } },
       });
       if (s) {
         const ep = s.episode ? ` S${s.episode.season.number}E${s.episode.number}` : '';
         target = {
-          id: s.id, title: `${s.media.title}${ep} — ${s.label}`, mediaId: s.mediaId, kind: s.provider, blocked: s.blockedByAdmin, enabled: s.isEnabled,
+          id: s.id, title: `${s.media.title}${ep} — ${s.label}`, mediaId: s.mediaId, kind: s.provider, enabled: s.isEnabled,
           providerId: s.addonProvider?.id ?? null, providerName: s.addonProvider?.name ?? null, providerEnabled: s.addonProvider?.enabled ?? null,
         };
       }
@@ -197,14 +195,6 @@ export async function resolveReport(req: Request, res: Response) {
     if (r.targetType === 'COMMENT') await prisma.comment.update({ where: { id: r.targetId }, data: { status: 'HIDDEN' } });
     if (r.targetType === 'USER') await prisma.user.update({ where: { id: r.targetId }, data: { status: 'DISABLED' } });
     if (r.targetType === 'LIST') await prisma.customList.update({ where: { id: r.targetId }, data: { visibility: 'PRIVATE' } });
-    if (r.targetType === 'SOURCE') {
-      await prisma.mediaSource.updateMany({ where: { id: r.targetId }, data: { blockedByAdmin: true, isEnabled: false } });
-      for (const live of manager.listLiveSessions().filter((x) => x.sourceId === r.targetId)) await manager.stopStream(live.id);
-    }
-  }
-  if (input.disableProvider && r.targetType === 'SOURCE') {
-    const s = await prisma.mediaSource.findUnique({ where: { id: r.targetId }, select: { addonProviderId: true } });
-    if (s?.addonProviderId) await updateProvider(s.addonProviderId, { enabled: false });
   }
   await prisma.report.update({ where: { id: r.id }, data: { status: input.status, resolvedById: userId(req), resolvedAt: new Date() } });
   ok(res, { success: true });

@@ -307,7 +307,7 @@ describe('source resolution and playback', () => {
     await http().patch(`/api/v1/admin/providers/${mirror}`).set(auth(admin.token)).send({ enabled: true });
   });
 
-  it('lets members report a source; an administrator block hides it and survives re-resolution', async () => {
+  it('lets members report a source; resolving the report leaves it playable', async () => {
     const admin = await login('admin', 'NexusAdmin123');
     const { token } = await login('jordan');
     const before = (await http().get(`/api/v1/media/${paperOrbit}/sources`)).body.data.sources;
@@ -321,15 +321,11 @@ describe('source resolution and playback', () => {
     expect(providers.find((p: { name: string }) => p.name === 'JSW Demo Provider').openReports).toBe(1);
     const reports = (await http().get('/api/v1/admin/reports').set(auth(admin.token)).query({ status: 'OPEN' })).body.data;
     const mine = reports.find((r: { targetId: string }) => r.targetId === target.id);
-    expect(mine.target).toMatchObject({ providerName: 'JSW Demo Provider', kind: 'HTTP', blocked: false });
+    expect(mine.target).toMatchObject({ providerName: 'JSW Demo Provider', kind: 'HTTP' });
     expect(mine.target.title).toContain('Paper Orbit');
     await http().patch(`/api/v1/admin/reports/${mine.id}`).set(auth(admin.token)).send({ status: 'RESOLVED', hideContent: true });
-    const after = (await http().get(`/api/v1/media/${paperOrbit}/sources`).query({ refresh: '1' }).set(auth(token))).body.data.sources;
-    expect(after.some((s: { id: string }) => s.id === target.id)).toBe(false);
-    expect((await http().post('/api/v1/stream').set(auth(token)).send({ sourceId: target.id })).status).toBe(404);
-    // Unblocking from the sources admin restores it.
-    await http().patch(`/api/v1/admin/sources/${target.id}`).set(auth(admin.token)).send({ isEnabled: true });
-    expect((await http().get(`/api/v1/media/${paperOrbit}/sources`)).body.data.sources.some((s: { id: string }) => s.id === target.id)).toBe(true);
+    // Resolving a report never blocks the source.
+    expect((await http().get(`/api/v1/media/${paperOrbit}/sources`).query({ refresh: '1' }).set(auth(token))).body.data.sources.some((s: { id: string }) => s.id === target.id)).toBe(true);
   });
 
   it('shows titles without an authorized source as unavailable', async () => {

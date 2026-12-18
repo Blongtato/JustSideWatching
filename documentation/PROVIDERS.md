@@ -106,8 +106,7 @@ All kinds share `MediaSourceProvider` (`apps/api/src/providers`):
 | `TORRENT` | `TorrentMediaProvider` | Magnet built from `infoHash` + trackers; `fileIdx` selects the file. No seeding unless `TORRENT_SEED_ENABLED=true`. |
 
 Before any session starts, an add-on source is **re-authorized** against the provider's current
-state. The provider must still be enabled, permitted to stream that kind, and licensed. The source
-must not be blocked by an administrator, and the host must still be allowed if the provider's hosts
+state. The provider must still be enabled, permitted to stream that kind, and licensed. The host must still be allowed if the provider's hosts
 are restricted. A provider limited to administrators only serves administrators. Then the
 kind-specific checks run (SSRF guard, torrent size limit, path validation). Progress, history and
 "continue watching" behave exactly like any other source.
@@ -144,10 +143,9 @@ authorized or working. Instead members review them:
    unauthorized or infringing content, harmful or malicious, other. Each member can report a source once.
 2. Reporting alone hides nothing. Reports appear under **Admin → Reports** with the title, episode,
    source label, kind and provider, and the provider row shows its open-report count.
-3. The administrator decides: **Block source & resolve** (the source disappears for everyone and
-   any live stream of it stops; later re-resolutions never bring it back), **Block & disable
-   provider**, **Resolve** without action, or **Dismiss**. A blocked source can be restored by
-   re-enabling it under **Admin → Sources**.
+3. The administrator decides: **Resolve** or **Dismiss**. Sources are never blocked from a report;
+   an administrator can still disable a source under **Admin → Sources** or a provider under
+   **Admin → Providers**.
 
 ## Configuration
 

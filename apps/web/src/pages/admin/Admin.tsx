@@ -301,13 +301,11 @@ function Reports() {
               {rep.targetType === 'SOURCE' && rep.target ? (
                 <div className="mt-2 rounded bg-fg/5 p-2 text-xs text-fg/80">
                   <Link to={`/media/${rep.target.mediaId}`} className="font-medium text-accent hover:underline">{rep.target.title}</Link>
-                  <p className="mt-0.5 text-muted">{rep.target.kind.toLowerCase()} · {rep.target.providerName ? `provider ${rep.target.providerName}${rep.target.providerEnabled === false ? ' (disabled)' : ''}` : 'server-configured source'}{rep.target.blocked ? ' · blocked' : ''}</p>
+                  <p className="mt-0.5 text-muted">{rep.target.kind.toLowerCase()} · {rep.target.providerName ? `provider ${rep.target.providerName}${rep.target.providerEnabled === false ? ' (disabled)' : ''}` : 'server-configured source'}</p>
                 </div>
               ) : rep.target && <pre className="mt-2 whitespace-pre-wrap rounded bg-fg/5 p-2 text-xs text-fg/80">{rep.target.body ?? rep.target.title ?? rep.target.username}</pre>}
               {rep.status === 'OPEN' && rep.targetType === 'SOURCE' && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {rep.target && <Button size="sm" variant="danger" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'RESOLVED', hideContent: true } })}>Block source & resolve</Button>}
-                  {rep.target?.providerId && rep.target.providerEnabled && <Button size="sm" variant="danger" onClick={() => confirm(`Disable ${rep.target.providerName}? All of its sources are hidden until you enable it again.`) && resolve.mutate({ id: rep.id, data: { status: 'RESOLVED', hideContent: true, disableProvider: true } })}>Block & disable provider</Button>}
                   <Button size="sm" variant="secondary" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'RESOLVED' } })}>Resolve</Button>
                   <Button size="sm" variant="ghost" onClick={() => resolve.mutate({ id: rep.id, data: { status: 'DISMISSED' } })}>Dismiss</Button>
                 </div>

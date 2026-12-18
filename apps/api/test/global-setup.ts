@@ -37,5 +37,7 @@ export default async function setup() {
   writeFileSync(path.join(media, 'outside-secret.txt'), 'not a video');
 
   execFileSync(process.execPath, [path.join(root, 'scripts/db-reset.mjs')], { env, stdio: 'inherit' });
-  execFileSync(path.join(root, 'packages/database/node_modules/.bin/tsx'), ['seed/index.ts', '--force'], { cwd: path.join(root, 'packages/database'), env, stdio: 'inherit' });
+  // On Windows the bin shim is tsx.cmd, which needs a shell to run.
+  const win = process.platform === 'win32';
+  execFileSync(path.join(root, `packages/database/node_modules/.bin/tsx${win ? '.cmd' : ''}`), ['seed/index.ts', '--force'], { cwd: path.join(root, 'packages/database'), env, stdio: 'inherit', shell: win });
 }
